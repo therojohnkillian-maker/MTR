@@ -11,8 +11,8 @@ The full product brief is in [`docs/prompt/MASTER_PROMPT.md`](docs/prompt/MASTER
 
 | Phase | Description | Status |
 |---|---|---|
-| 1 | Product design and visual approval | **In review** — awaiting palette and concept approval |
-| 2 | Hardware discovery and feasibility | Not started |
+| 1 | Product design and visual approval | **Approved** — Concept 3 (Herd Ledger), Palette C (Earth & Heritage) |
+| 2 | Hardware discovery and feasibility | **Complete** — awaiting approval to buy test units |
 | 3 | Hardware proof of concept | Not started |
 | 4 | Backend and infrastructure | Not started |
 | 5 | Web dashboard MVP | Not started |
@@ -21,11 +21,20 @@ The full product brief is in [`docs/prompt/MASTER_PROMPT.md`](docs/prompt/MASTER
 | 8 | Commercial launch | Not started |
 | 9 | Future expansion | Not started |
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md) and the Phase 1 report in [`docs/phase-1-report.md`](docs/phase-1-report.md).
+See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/phase-1-report.md`](docs/phase-1-report.md) and [`docs/phase-2-hardware-report.md`](docs/phase-2-hardware-report.md).
+
+## Interactive prototype
+
+Open `prototype/index.html` in a browser. It contains the web app (Herd Ledger design), the marketing website,
+the Phase 2 hardware workspace (with a live Teltonika packet decoder) and the hardware identity concept.
+All livestock data in it is simulated.
 
 ## Repository layout
 
 ```
+prototype/       Interactive prototype: app, marketing site, Phase 2 workspace, hardware identity
+services/
+  ingest/        Teltonika Codec 8 adapter + TCP ingest server (Node 22.18+, `npm test`)
 design/
   tokens/        Three candidate palettes as design tokens (JSON + CSS variables)
   concepts/      Three interactive, mobile-responsive UI concepts (open index.html in a browser)
@@ -41,7 +50,6 @@ Planned (not yet created — follows design approval and hardware discovery):
 apps/web/        Next.js + TypeScript + Tailwind web application (PWA)
 apps/site/       Marketing website
 services/api/    NestJS REST + WebSocket API
-services/ingest/ Telemetry ingestion + device adapters
 db/              PostgreSQL + PostGIS migrations
 ```
 

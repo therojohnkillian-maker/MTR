@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTR prototype — Herd Ledger</title>
+<style>
+/* VOICE: practical, trustworthy farm ledger. IDEA: a stockman's herd book.
+   PICTURE: the farm map and herd bars. COLOUR/TYPE: Earth & Heritage palette C, Georgia headings + system sans.
+   LAYOUT: top nav ledger app; marketing site as long page; Phase 2 workspace as report + tools. */
+:root{--primary:#9A4426;--secondary:#C08A2C;--accent:#3F6B4F;--bg:#FAF5EC;--surface:#FFFDF8;--text:#2B1D14;--text-2:#6B5A4B;--on-primary:#fff;--border:#E8DCC8;--success:#4A7A3A;--warning:#9A6516;--error:#A12A2A;
+--live:var(--success);--delayed:var(--warning);--stale:var(--error);--unknown:var(--text-2);--r:10px;--serif:Georgia,"Iowan Old Style","Palatino Linotype",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E7E2D8;color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{margin:0;line-height:1.2;font-family:var(--serif)}
+a{color:var(--primary)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
+
+/* Review bar */
+.review{position:sticky;top:0;z-index:60;background:#241811;color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:9px 16px;font-size:13px}
+.review strong{font-family:var(--serif);font-size:15px}
+.review .grp{display:flex;gap:4px;flex-wrap:wrap}
+.review button{background:#3a2a20;color:#fff;border:1px solid #4d382b;border-radius:6px;padding:6px 11px;min-height:34px}
+.review button[aria-pressed=true]{background:#fff;color:#241811;border-color:#fff}
+.review .note{opacity:.7;margin-left:auto}
+.stage{padding:18px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1360px;transition:max-width .25s}
+.frame.mobile{max-width:390px}
+.frame.mobile .app{border-radius:28px;border:8px solid #111;height:800px}
+.app{container-type:inline-size;background:var(--bg);border-radius:14px;overflow:hidden;height:860px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.14);position:relative}
+.app.site{height:auto;min-height:860px}
+.frame.mobile .app.site{height:800px;overflow:auto}
+
+/* Shared UI */
+.muted{color:var(--text-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.btn{border:0;border-radius:8px;padding:9px 15px;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:14px;min-height:38px}
+.btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--border)}
+.btn.sm{padding:5px 11px;font-size:13px;min-height:32px}
+.btn.danger{background:var(--error)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-LIVE{color:var(--live);background:color-mix(in srgb,var(--live) 12%,transparent)}
+.s-DELAYED{color:var(--delayed);background:color-mix(in srgb,var(--delayed) 14%,transparent)}
+.s-STALE{color:var(--stale);background:color-mix(in srgb,var(--stale) 12%,transparent)}
+.s-UNKNOWN{color:var(--unknown);background:color-mix(in srgb,var(--unknown) 12%,transparent)}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.sev-high{background:var(--error);color:#fff}.sev-medium{background:var(--warning);color:#fff}.sev-low{background:color-mix(in srgb,var(--text-2) 18%,transparent)}
+.ok{background:color-mix(in srgb,var(--success) 15%,transparent);color:var(--success)}
+.no{background:color-mix(in srgb,var(--error) 12%,transparent);color:var(--error)}
+.maybe{background:color-mix(in srgb,var(--warning) 15%,transparent);color:var(--warning)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--text-2);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:bottom}
+td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.scroll{overflow-x:auto}
+.grid{display:grid;gap:14px}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text-2) 18%,transparent);overflow:hidden;width:56px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-2)}
+.field input,.field select,.field textarea,input.in,select.in{font-size:15px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-height:38px}
+.field textarea{min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.dl dt{color:var(--text-2)}.dl dd{margin:0;font-weight:500}
+.sim{font-size:11px;padding:2px 8px;border-radius:4px;border:1px dashed var(--text-2);color:var(--text-2);white-space:nowrap}
+.logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em;font-family:system-ui,sans-serif}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:13px}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi .v{font-size:28px;font-weight:700;font-family:var(--serif)}
+.kpi .l{font-size:12px;color:var(--text-2)}
+.notice{border-radius:var(--r);padding:12px 14px;font-size:14px;border:1px solid}
+.notice.warn{border-color:var(--warning);background:color-mix(in srgb,var(--warning) 8%,var(--surface))}
+.notice.err{border-color:var(--error);background:color-mix(in srgb,var(--error) 7%,var(--surface))}
+.notice.info{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+pre{background:#2B1D14;color:#F5EBDD;padding:12px;border-radius:8px;overflow:auto;margin:0;max-height:340px}
+.toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.modal-bg{position:absolute;inset:0;background:rgba(43,29,20,.45);z-index:30;display:grid;place-items:center;padding:16px}
+.modal{background:var(--surface);border-radius:14px;padding:20px;width:min(560px,100%);max-height:90%;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@container (max-width:600px){.form-grid{grid-template-columns:1fr}}
+
+/* Map */
+.map{position:relative;overflow:hidden;background:#E7ECDD;border-radius:var(--r)}
+.map svg{display:block;width:100%;height:100%}
+.map .mapctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.map .mapctl button{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.map .legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:8px;padding:5px 9px;display:flex;gap:10px;font-size:11px;flex-wrap:wrap}
+.map .legend span{display:flex;align-items:center;gap:4px}.map .legend i{width:9px;height:9px;border-radius:50%}
+.map .provider{position:absolute;left:10px;top:10px;font-size:10px;background:rgba(255,253,248,.85);padding:2px 6px;border-radius:4px}
+.marker{cursor:pointer}
+
+/* App shell (Herd Ledger) */
+.top{background:var(--surface);border-bottom:3px solid var(--primary);padding:0 20px;display:flex;align-items:center;gap:18px;height:60px;flex:none}
+.top .logo{color:var(--primary);font-size:20px}
+.top nav{display:flex;gap:0;height:100%;overflow-x:auto}
+.top nav button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-3px;padding:0 11px;color:var(--text-2);font-weight:600;font-size:14px;white-space:nowrap}
+.top nav button.on{color:var(--primary);border-bottom-color:var(--accent)}
+.top .farm{margin-left:auto;font-size:13px;white-space:nowrap}
+.mobnav{display:none}
+.content{padding:20px 22px;overflow:auto;flex:1}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.strip .kpi{padding:13px 15px;border-right:1px solid var(--border)}
+.strip .kpi:last-child{border-right:0}
+.cols{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}
+.mapcols{display:grid;gap:14px;grid-template-columns:1fr 330px;min-height:560px}
+.herdbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.profile-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+.cards-m{display:none}
+.alert-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.alert-item:last-child{border-bottom:0}
+.alert-item.acked{opacity:.55}
+.page-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.page-h h1{font-size:26px}
+.auth{flex:1;display:grid;grid-template-columns:1.1fr 1fr}
+.auth .side{background:var(--primary);color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:space-between}
+.auth .side h2{font-size:34px;line-height:1.1}
+.auth form{padding:40px;display:flex;flex-direction:column;gap:14px;justify-content:center;max-width:440px;width:100%;margin:auto}
+@container (max-width:720px){
+  .top nav{display:none}.top{padding:0 14px}
+  .mobnav{display:flex;overflow-x:auto;gap:6px;padding:9px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex:none}
+  .mobnav button{flex:none;border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;min-height:34px}
+  .mobnav button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .strip{grid-template-columns:repeat(3,1fr)}
+  .strip .kpi:nth-child(3){border-right:0}.strip .kpi:nth-child(-n+3){border-bottom:1px solid var(--border)}
+  .cols,.cols2,.profile-grid{grid-template-columns:1fr}
+  .mapcols{grid-template-columns:1fr;grid-template-rows:380px auto;min-height:0}
+  .content{padding:14px}
+  .table-d{display:none}.cards-m{display:grid;gap:10px}
+  .hide-m{display:none!important}
+  .auth{grid-template-columns:1fr}.auth .side{padding:24px}.auth .side h2{font-size:26px}.auth form{padding:24px}
+}
+.animal-card{display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+
+/* Marketing site */
+.site{font-size:16px}
+.s-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:18px;padding:12px max(16px,5cqi)}
+.s-nav .links{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}
+.s-nav .links a{color:var(--text);text-decoration:none}
+.s-nav .cta{margin-left:auto;display:flex;gap:8px}
+.s-nav .cta .btn{white-space:nowrap;flex:none}
+.cols2{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.band{padding:clamp(28px,5cqi,72px) max(16px,5cqi)}
+.band h2{font-size:clamp(24px,3.4cqi,38px);margin-bottom:10px;text-wrap:balance}
+.lead{font-size:18px;color:var(--text-2);max-width:62ch}
+.hero{display:grid;grid-template-columns:1fr 1.1fr;gap:36px;align-items:center;background:linear-gradient(180deg,var(--bg),#F3E6D0)}
+.hero h1{font-size:clamp(30px,5.2cqi,54px);line-height:1.05;text-wrap:balance}
+.hero .pic{border-radius:16px;overflow:hidden;box-shadow:0 18px 40px rgba(60,30,10,.18);aspect-ratio:4/3}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.step{counter-increment:st}
+.step h3::before{content:counter(st);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-size:14px;margin-right:10px;font-family:system-ui}
+.price{display:flex;flex-direction:column;gap:10px}
+.price .amt{font-family:var(--serif);font-size:30px;font-weight:700}
+.price ul{margin:0;padding-left:18px;font-size:14px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+details{border-bottom:1px solid var(--border);padding:12px 0}
+summary{font-weight:600;cursor:pointer;font-size:16px}
+.dark{background:var(--text);color:#F5EBDD}
+.dark .lead,.dark .muted{color:#D9C7B2}
+footer{background:#1E140E;color:#D9C7B2;padding:28px max(16px,5cqi);font-size:14px}
+@container (max-width:860px){
+  .hero,.split{grid-template-columns:1fr}
+  .cards3,.cards4{grid-template-columns:1fr 1fr}
+  .s-nav .links{display:none}
+}
+@container (max-width:560px){.cards3,.cards4{grid-template-columns:1fr}}
+
+/* Phase 2 workspace */
+.p2 .content{max-width:1240px;margin:0 auto;width:100%}
+.score{display:inline-block;min-width:34px;text-align:center;font-weight:700;padding:2px 6px;border-radius:6px}
+.bandgrid td,.bandgrid th{text-align:center}
+.bandgrid td:first-child,.bandgrid th:first-child{text-align:left}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+.checklist input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent)}
+@container (max-width:720px){.cols2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="review" role="toolbar" aria-label="Prototype sections">
+  <strong>MTR prototype</strong>
+  <div class="grp">
+    <button data-mode="app">Web app</button>
+    <button data-mode="site">Marketing site</button>
+    <button data-mode="p2">Phase 2 · Hardware</button>
+    <button data-mode="identity">Hardware identity</button>
+  </div>
+  <div class="grp"><button data-view="desktop">Desktop</button><button data-view="mobile">Mobile</button></div>
+  <div class="note">Concept 3 · Palette C · sample data only</div>
+</div>
+<div class="stage"><div class="frame" id="frame"><div class="app" id="app"></div></div></div>
+
+<script>
+{
+/* =========================================================================================
+   DATA — all livestock/telemetry here is SIMULATED for the prototype.
+   Hardware facts in P2 come from manufacturer pages cited in docs/phase-2-hardware-report.md
+   ========================================================================================= */
+const HERDS = ["North Paddock","River Camp","Weaners"];
+const herdColor = i => ["var(--primary)","var(--secondary)","var(--accent)"][i];
+// gpsMin = minutes since GPS fix; commMin = minutes since last server contact; hist = last record was a delayed upload
+let A = [
+ {id:"COW-001",name:"Naledi",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2021-09-14",col:"Red",herd:0,dev:"MTR-000001",x:330,y:250,bat:86,gsm:80,spd:0.6,gpsMin:2,commMin:2,hist:false},
+ {id:"COW-002",name:"Kgosi",sp:"Cattle",breed:"Brahman",sex:"M",dob:"2019-03-02",col:"Grey",herd:0,dev:"MTR-000002",x:385,y:300,bat:64,gsm:60,spd:1.2,gpsMin:4,commMin:4,hist:false},
+ {id:"COW-003",name:"Mpho",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2022-01-21",col:"Yellow",herd:0,dev:"MTR-000003",x:290,y:330,bat:91,gsm:80,spd:0,gpsMin:12,commMin:12,hist:false},
+ {id:"COW-004",name:"Lesedi",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2020-11-05",col:"Black",herd:0,dev:"MTR-000004",x:445,y:215,bat:42,gsm:20,spd:0.3,gpsMin:180,commMin:6,hist:true},
+ {id:"COW-005",name:"Tau",sp:"Cattle",breed:"Bonsmara",sex:"M",dob:"2018-07-30",col:"Red",herd:1,dev:"MTR-000005",x:655,y:420,bat:77,gsm:60,spd:2.4,gpsMin:3,commMin:3,hist:false},
+ {id:"COW-006",name:"Dineo",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2021-04-18",col:"Brown",herd:1,dev:"MTR-000006",x:845,y:540,bat:12,gsm:null,spd:null,gpsMin:1140,commMin:1140,hist:false},
+ {id:"COW-007",name:"Neo",sp:"Cattle",breed:"Brahman",sex:"F",dob:"2022-06-09",col:"White",herd:1,dev:"MTR-000007",x:700,y:455,bat:58,gsm:60,spd:0.9,gpsMin:25,commMin:25,hist:false},
+ {id:"COW-008",name:"Kagiso",sp:"Cattle",breed:"Tswana",sex:"M",dob:"2023-02-11",col:"Red",herd:2,dev:"MTR-000008",x:540,y:150,bat:95,gsm:80,spd:0.4,gpsMin:2,commMin:2,hist:false},
+ {id:"COW-009",name:"Boitumelo",sp:"Cattle",breed:"Bonsmara",sex:"F",dob:"2023-03-27",col:"Red",herd:2,dev:"MTR-000009",x:575,y:175,bat:81,gsm:80,spd:0.2,gpsMin:9,commMin:9,hist:false},
+ {id:"GOT-010",name:"Pula",sp:"Goat",breed:"Boer",sex:"F",dob:"2023-08-02",col:"White/Brown",herd:2,dev:"MTR-000010",x:610,y:120,bat:33,gsm:20,spd:0,gpsMin:60,commMin:8,hist:true},
+ {id:"COW-011",name:"Thato",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2020-05-16",col:"Yellow",herd:1,dev:"",x:null,y:null,bat:null,gsm:null,spd:null,gpsMin:null,commMin:null,hist:false},
+ {id:"COW-012",name:"Lorato",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2021-12-01",col:"Black",herd:0,dev:"MTR-000012",x:350,y:205,bat:18,gsm:60,spd:0.7,gpsMin:6,commMin:6,hist:false}
+];
+let DEVICES = [
+ ...A.filter(a=>a.dev).map((a,i)=>({id:a.dev,mfr:i%2?"Digital Matter":"Teltonika",model:i%2?"Oyster3 Global":"TAT140",imei:"35"+String(1e12+i*7919).slice(0,13),fw:i%2?"—":"03.xx",animal:a.id,sim:true})),
+ {id:"MTR-000013",mfr:"Teltonika",model:"TAT140",imei:"350000000000013",fw:"03.xx",animal:"",sim:true}
+];
+let ALERTS = [
+ {id:1,type:"Geofence exit",sev:"high",a:"COW-006",t:"Today 05:42",loc:"-24.6712, 25.9381",d:"Left “River Camp” (outside by ~180 m, beyond the GPS accuracy margin).",ack:false},
+ {id:2,type:"Device offline",sev:"high",a:"COW-006",t:"Today 06:10",loc:"Last known: -24.6712, 25.9381",d:"No communication for 19 h. Battery was 12% at last report.",ack:false},
+ {id:3,type:"Low battery",sev:"medium",a:"COW-012",t:"Today 09:15",loc:"-24.6544, 25.9010",d:"Battery at 18%. Plan replacement.",ack:false},
+ {id:4,type:"Communication restored",sev:"low",a:"COW-004",t:"Today 10:24",loc:"-24.6501, 25.9177",d:"Uploaded 36 stored positions from a 3 h coverage gap. Shown as DELAYED.",ack:false},
+ {id:5,type:"Unexpected movement",sev:"medium",a:"COW-005",t:"Today 02:31",loc:"-24.6633, 25.9302",d:"Moved 2.1 km between 01:00 and 02:30 — unusual at night.",ack:true},
+ {id:6,type:"Tracking interruption",sev:"low",a:"GOT-010",t:"Today 08:50",loc:"-24.6470, 25.9255",d:"Weak GSM signal; stored records uploaded 1 h late.",ack:true}
+];
+let FENCES = [
+ {id:1,name:"North Paddock",type:"Polygon",pts:[[70,70],[480,50],[515,355],[130,392]],herd:0,entry:false,exit:true,color:"var(--primary)"},
+ {id:2,name:"River Camp",type:"Polygon",pts:[[610,340],[930,312],[965,610],[572,592]],herd:1,entry:false,exit:true,color:"var(--secondary)"},
+ {id:3,name:"Weaner Kraal",type:"Circle",c:[575,150],r:70,herd:2,entry:false,exit:true,color:"var(--accent)"}
+];
+const TRAIL={"COW-001":[[250,200],[268,214],[290,222],[300,238],[318,244],[330,250]],"COW-006":[[700,470],[740,490],[780,505],[812,522],[845,540]],"COW-005":[[600,380],[615,395],[630,400],[645,412],[655,420]]};
+const LOG = [
+ ["10:24:03","MTR-000004","Connected (IMEI accepted)"],["10:24:04","MTR-000004","36 records received · 36 historical · ACK 36"],
+ ["10:22:51","MTR-000001","1 record received · ACK 1"],["09:15:10","MTR-000012","Low battery event (IO 113 = 18%)"],
+ ["06:10:00","MTR-000006","Offline: no contact for 18 h (threshold 15 min)"],["05:42:17","MTR-000006","Geofence exit evaluated · alert raised"]
+];
+
+/* ======================= State ======================= */
+const S = {mode:"app", view:"desktop", screen:"dashboard", animal:"COW-001", sat:false, herd:"all", q:"", thr:15, authed:true, authView:"login",
+  modal:null, toast:"", drawing:null, alertFilter:"All", report:null, p2filter:false, decoded:null, decodeErr:"", checks:{}, notif:{email:true,sms:false,whatsapp:true,push:true,quiet:true}};
+const SCREENS=[["dashboard","Dashboard"],["map","Live map"],["animals","Animals"],["profile","Animal profile"],["devices","Devices"],["geofences","Geofences"],["alerts","Alerts"],["reports","Reports"],["settings","Settings"]];
+
+/* ======================= Helpers ======================= */
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stateOf = a => { if(a.x==null||a.gpsMin==null) return "UNKNOWN"; if(a.gpsMin<=S.thr && !a.hist) return "LIVE"; if(a.hist && a.commMin<=S.thr) return "DELAYED"; return "STALE"; };
+const stateDesc = {LIVE:()=>`GPS fix within the ${S.thr}-min freshness threshold`,DELAYED:()=>"Stored record uploaded after a GSM gap — not a live position",STALE:()=>`No fresh fix within ${S.thr} min`,UNKNOWN:()=>"No valid location available"};
+const ago = m => m==null?"—":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`;
+const chip = st => `<span class="chip s-${st}" title="${esc(stateDesc[st]())}">${st}</span>`;
+const batt = b => b==null?`<span class="muted" title="Not supplied by device">n/a</span>`:`<span class="bar"><i style="width:${b}%;background:${b<20?'var(--error)':b<40?'var(--warning)':'var(--success)'}"></i></span> ${b}%`;
+const val = (v,u="") => v==null?`<span class="muted" title="Not supplied by device">n/a</span>`:`${esc(v)}${u}`;
+const byId = id => A.find(a=>a.id===id);
+const initials = a => esc(a.name.slice(0,2).toUpperCase());
+const counts = () => { const c={LIVE:0,DELAYED:0,STALE:0,UNKNOWN:0}; A.forEach(a=>c[stateOf(a)]++); return c; };
+const unacked = () => ALERTS.filter(a=>!a.ack).length;
+const coords = a => a.x!=null?`-24.${6400+a.y}, 25.${8900+a.x}`:"—";
+const logo = (c="currentColor",s=26) => `<span class="logo"><svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-6 0-10.5 4.6-10.5 10.4C5.5 20 16 30 16 30s10.5-10 10.5-17.6C26.5 6.6 22 2 16 2z" fill="${c}"/><path d="M10 13.5l3-4 3 3 3-3 3 4" stroke="#FFFDF8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="17" r="2.4" fill="#FFFDF8"/></svg>MTR</span>`;
+const toast = m => { S.toast=m; render(); clearTimeout(toast.t); toast.t=setTimeout(()=>{S.toast="";render();},2600); };
+
+/* ======================= Map ======================= */
+function mapSVG({trail=null,focus=null,mini=false,draw=false}={}){
+  const sat=S.sat, bg=sat?"#5d6b45":"#E7ECDD", field=sat?"#6f7d50":"#DCE5CC", field2=sat?"#7b7449":"#EEE8D2", water=sat?"#3f5f66":"#B9D3DC", road=sat?"#c9b98f":"#fff", label=sat?"#f3f0e4":"#6b7065";
+  let list=A.filter(a=>a.x!=null&&(S.herd==="all"||a.herd==+S.herd));
+  const cl=mini?list.filter(a=>a.herd===2):[]; if(mini) list=list.filter(a=>a.herd!==2);
+  let mk=list.map(a=>{const st=stateOf(a),r=mini?7:9,col=`var(--${st.toLowerCase()})`,sel=a.id===S.animal;
+    return `<g class="marker" data-animal="${a.id}" tabindex="0"><title>${a.id} · ${esc(a.name)} · ${st}</title>${st==="LIVE"?`<circle cx="${a.x}" cy="${a.y}" r="${r+7}" fill="${col}" opacity=".18"/>`:""}
+    <circle cx="${a.x}" cy="${a.y}" r="${r}" fill="${st==="DELAYED"?"#fff":col}" stroke="${col}" stroke-width="${st==="DELAYED"?3:2}" ${st==="STALE"?'stroke-dasharray="3 2" fill-opacity=".55"':''}/>
+    ${sel&&!mini?`<circle cx="${a.x}" cy="${a.y}" r="${r+5}" fill="none" stroke="var(--text)" stroke-width="2"/>`:""}
+    ${!mini?`<text x="${a.x+13}" y="${a.y+4}" font-size="12" font-weight="600" fill="${sat?'#fff':'#2b2b2b'}" paint-order="stroke" stroke="${sat?'#0006':'#fffc'}" stroke-width="3">${esc(a.name)}</text>`:""}</g>`;}).join("");
+  if(cl.length){const cx=cl.reduce((t,a)=>t+a.x,0)/cl.length,cy=cl.reduce((t,a)=>t+a.y,0)/cl.length; mk+=`<g><title>${cl.length} animals clustered</title><circle cx="${cx}" cy="${cy}" r="22" fill="var(--primary)" opacity=".2"/><circle cx="${cx}" cy="${cy}" r="15" fill="var(--primary)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${cl.length}</text></g>`;}
+  const fences=FENCES.map(f=>f.type==="Circle"?`<circle cx="${f.c[0]}" cy="${f.c[1]}" r="${f.r}" fill="${f.color}" fill-opacity=".07" stroke="${f.color}" stroke-width="2.5" stroke-dasharray="8 5"/>`:`<path d="M${f.pts.map(p=>p.join(" ")).join(" L")}Z" fill="${f.color}" fill-opacity=".07" stroke="${f.color}" stroke-width="2.5" stroke-dasharray="8 5"/>`).join("");
+  const dr=S.drawing&&S.drawing.pts.length?`<polyline points="${S.drawing.pts.map(p=>p.join(",")).join(" ")}" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="3"/>${S.drawing.pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--accent)"/>`).join("")}`:"";
+  const tr=trail&&TRAIL[trail]?`<polyline points="${TRAIL[trail].map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>${TRAIL[trail].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--accent)"/>`).join("")}`:"";
+  const vb=focus?`${focus.x-220} ${focus.y-140} 440 280`:"0 0 1000 640";
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" ${draw?'data-drawsurface="1" style="cursor:crosshair"':''} role="img" aria-label="Farm map (illustrative)">
+    <rect x="-500" y="-500" width="2000" height="1640" fill="${bg}"/>
+    <path d="M0 470 C160 430 260 520 420 500 S700 600 1000 560 L1000 640 L0 640Z" fill="${field2}"/>
+    <path d="M60 60 L480 40 L520 360 L120 400Z" fill="${field}"/><path d="M600 330 L940 300 L980 620 L560 600Z" fill="${field}"/>
+    <path d="M-20 580 C120 520 220 560 330 470 S520 380 600 420 S820 380 1020 250" fill="none" stroke="${water}" stroke-width="16" stroke-linecap="round"/>
+    <path d="M500 -10 L530 300 L560 650" fill="none" stroke="${road}" stroke-width="7"/><path d="M-10 420 L1010 380" fill="none" stroke="${road}" stroke-width="4" opacity=".8"/>
+    <text x="78" y="88" font-size="13" fill="${label}" font-weight="600">North Paddock</text><text x="620" y="356" font-size="13" fill="${label}" font-weight="600">River Camp</text><text x="545" y="96" font-size="13" fill="${label}" font-weight="600">Weaner Kraal</text>
+    ${fences}${tr}${mk}${dr}</svg>`;
+}
+function mapBox({h="100%",trail=null,focus=null,ctl=true,mini=false,draw=false}={}){
+  return `<div class="map" style="height:${h}">${mapSVG({trail,focus,mini,draw})}
+    ${ctl?`<div class="mapctl"><button data-act="sat">${S.sat?"Street":"Satellite"}</button></div>`:""}
+    <div class="legend"><span><i style="background:var(--live)"></i>Live</span><span><i style="background:#fff;border:2px solid var(--delayed)"></i>Delayed</span><span><i style="background:var(--stale);opacity:.6"></i>Stale</span></div>
+    <div class="provider">Illustrative map · provider chosen in Phase 4</div></div>`;
+}
+
+/* ======================= App screens ======================= */
+function kpis(){const c=counts();return [["Registered livestock",A.length,""],["Online devices",A.filter(a=>a.commMin!=null&&a.commMin<=S.thr).length,""],["Offline devices",A.filter(a=>a.dev&&(a.commMin==null||a.commMin>S.thr)).length,"var(--error)"],["Recent GPS (≤"+S.thr+" min)",c.LIVE,"var(--success)"],["Stale or delayed",c.STALE+c.DELAYED,"var(--warning)"],["Active alerts",unacked(),"var(--error)"],["Low battery (<20%)",A.filter(a=>a.bat!=null&&a.bat<20).length,"var(--warning)"]];}
+function statusBars(){const c=counts(),t=A.length;return Object.entries(c).map(([k,v])=>`<div style="margin-bottom:10px"><div class="row between" style="font-size:13px">${chip(k)}<strong>${v}</strong></div><div style="height:8px;background:color-mix(in srgb,var(--text-2) 14%,transparent);border-radius:4px;margin-top:5px"><div style="height:100%;width:${v/t*100}%;background:var(--${k.toLowerCase()});border-radius:4px"></div></div></div>`).join("");}
+function alertList(list,compact=false,empty="No alerts match."){
+  if(!list.length) return `<p class="muted">${empty}</p>`;
+  return list.map(al=>{const a=byId(al.a)||{id:al.a,name:"(archived)",herd:0};return `<div class="alert-item ${al.ack?'acked':''}"><div style="flex:1">
+    <div class="row between wrap"><strong>${esc(al.type)}</strong><span class="tag sev-${al.sev}">${al.sev.toUpperCase()}</span></div>
+    <div style="font-size:13px;margin:3px 0"><a href="#" data-animal="${a.id}" data-open="1">${a.id} · ${esc(a.name)}</a> <span class="muted">· ${HERDS[a.herd]}</span></div>
+    ${compact?"":`<div class="muted" style="font-size:13px">${esc(al.d)}</div><div class="muted" style="font-size:12px">⌖ ${esc(al.loc)}</div>`}
+    <div class="row between" style="margin-top:6px"><span class="muted" style="font-size:12px">${al.t}</span>${al.ack?`<span class="muted" style="font-size:12px">✓ Acknowledged</span>`:`<button class="btn sm ghost" data-ack="${al.id}">Acknowledge</button>`}</div></div></div>`;}).join("");
+}
+function animalInfo(a){const st=stateOf(a);return `<div class="row between"><div><strong style="font-size:17px">${esc(a.name)}</strong> <span class="muted">${a.id}</span></div>${chip(st)}</div>
+  <dl class="dl" style="margin-top:12px;font-size:13px"><dt>Device</dt><dd>${a.dev||'<span class="muted">Unassigned</span>'}</dd><dt>Coordinates</dt><dd>${coords(a)}</dd><dt>Last GPS fix</dt><dd>${ago(a.gpsMin)}</dd><dt>Last server contact</dt><dd>${ago(a.commMin)}</dd><dt>GPS accuracy</dt><dd>${val(null)}</dd><dt>Speed</dt><dd>${val(a.spd," km/h")}</dd><dt>Battery</dt><dd>${batt(a.bat)}</dd><dt>GSM signal</dt><dd>${val(a.gsm,"%")}</dd></dl>
+  <button class="btn sm" style="margin-top:12px;width:100%" data-animal="${a.id}" data-open="1">Open profile</button>`;}
+function herdSelect(){return `<select class="in" data-herd aria-label="Herd filter"><option value="all">All herds</option>${HERDS.map((h,i)=>`<option value="${i}" ${S.herd==i?"selected":""}>${h}</option>`).join("")}</select>`;}
+
+function scrDashboard(){
+  const k=kpis().slice(0,6);
+  return `<div class="page-h"><div><h1>Herd ledger</h1><div class="muted" style="font-size:13px">Sample Farm · Kweneng · <span class="sim">Simulated data</span></div></div><button class="btn" data-modal="animal">+ Register animal</button></div>
+  <div class="strip">${k.map(([l,v,c])=>`<div class="kpi"><span class="l">${l}</span><span class="v" style="color:${c||'inherit'}">${v}</span></div>`).join("")}</div>
+  <div class="cols" style="margin-top:16px">
+   <div class="card"><h2 style="font-size:18px;margin-bottom:6px">Herds</h2>
+    ${HERDS.map((h,i)=>{const m=A.filter(a=>a.herd===i),cc={LIVE:0,DELAYED:0,STALE:0,UNKNOWN:0};m.forEach(a=>cc[stateOf(a)]++);
+     return `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${h}</strong><span class="muted" style="font-size:13px">${m.length} animals</span></div>
+     <div class="herdbar">${Object.entries(cc).map(([s,v])=>v?`<div style="flex:${v};background:var(--${s.toLowerCase()})" title="${s}: ${v}"></div>`:"").join("")}</div>
+     <div class="row wrap" style="gap:12px;font-size:12px">${Object.entries(cc).filter(e=>e[1]).map(([s,v])=>`<span class="muted">${s.toLowerCase()} ${v}</span>`).join("")}</div></div>`;}).join("")}
+    <h2 style="font-size:18px;margin:18px 0 4px">Recent activity</h2>
+    <table><tbody>${ALERTS.slice(0,4).map(al=>`<tr class="click" data-animal="${al.a}" data-open="1"><td class="muted" style="white-space:nowrap">${al.t.replace("Today ","")}</td><td><strong>${al.a}</strong></td><td>${al.type}</td><td class="hide-m"><span class="tag sev-${al.sev}">${al.sev.toUpperCase()}</span></td></tr>`).join("")}</tbody></table>
+   </div>
+   <div class="grid" style="align-content:start"><div class="card" style="padding:0;overflow:hidden">${mapBox({h:"280px",ctl:false,mini:true})}</div>
+    <div class="card"><div class="row between"><h2 style="font-size:18px">Location status</h2><button class="btn sm ghost" data-go="settings">Threshold: ${S.thr} min</button></div><div style="margin-top:10px">${statusBars()}</div></div></div>
+  </div>`;
+}
+function scrMap(){
+  const a=byId(S.animal)||A[0];
+  return `<div class="mapcols">${mapBox({h:"100%",trail:a.id})}<div class="card" style="overflow:auto">
+    <div class="row wrap" style="gap:6px"><input class="in" data-q placeholder="Search animal" value="${esc(S.q)}" style="flex:1;min-width:120px" aria-label="Search animal">${herdSelect()}</div>
+    ${S.q?`<div style="margin-top:8px">${A.filter(x=>(x.id+x.name).toLowerCase().includes(S.q.toLowerCase())).map(x=>`<button class="btn sm ghost" style="margin:2px" data-animal="${x.id}" data-stay="1">${esc(x.name)}</button>`).join("")||'<span class="muted">No match</span>'}</div>`:""}
+    <div style="margin-top:14px">${animalInfo(a)}</div></div></div>`;
+}
+function scrAnimals(){
+  const rows=A.filter(a=>(S.herd==="all"||a.herd==+S.herd)&&(a.id+a.name).toLowerCase().includes(S.q.toLowerCase()));
+  return `<div class="page-h"><h1>Livestock register</h1><div class="row wrap"><button class="btn ghost sm" data-modal="import">Import CSV</button><button class="btn ghost sm" data-modal="export">Export CSV</button><button class="btn sm" data-modal="animal">+ Register animal</button></div></div>
+  <div class="card"><div class="row wrap" style="margin-bottom:12px"><input class="in" data-q placeholder="Search ID or name" value="${esc(S.q)}" aria-label="Search">${herdSelect()}<span class="muted" style="font-size:13px">${rows.length} of ${A.length}</span></div>
+  <div class="table-d scroll"><table><thead><tr><th>Animal ID</th><th>Name</th><th>Species · breed</th><th>Herd</th><th>Device</th><th>Status</th><th>Battery</th><th>Last GPS</th><th></th></tr></thead><tbody>
+  ${rows.map(a=>`<tr class="click" data-animal="${a.id}" data-open="1"><td><strong>${a.id}</strong></td><td>${esc(a.name)}</td><td>${esc(a.sp)} · ${esc(a.breed)}</td><td>${HERDS[a.herd]}</td><td>${a.dev||'<span class="muted">Unassigned</span>'}</td><td>${chip(stateOf(a))}</td><td>${batt(a.bat)}</td><td style="white-space:nowrap">${ago(a.gpsMin)}</td><td><button class="btn sm ghost" data-edit="${a.id}">Edit</button></td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="cards-m">${rows.map(a=>`<div class="animal-card" data-animal="${a.id}" data-open="1"><div class="avatar" style="background:${herdColor(a.herd)}">${initials(a)}</div><div style="flex:1"><div class="row between"><strong>${esc(a.name)}</strong>${chip(stateOf(a))}</div><div class="muted" style="font-size:12px">${a.id} · ${HERDS[a.herd]} · ${ago(a.gpsMin)}</div><div style="font-size:12px;margin-top:3px">${batt(a.bat)}</div></div></div>`).join("")}</div>
+  ${rows.length?"":`<p class="muted">No animals match. <button class="btn sm ghost" data-clear="1">Clear filters</button></p>`}</div>`;
+}
+function scrProfile(){
+  const a=byId(S.animal)||A[0], st=stateOf(a), al=ALERTS.filter(x=>x.a===a.id);
+  return `<div class="row wrap" style="gap:14px;margin-bottom:16px"><div class="avatar" style="width:64px;height:64px;font-size:20px;background:${herdColor(a.herd)}">${initials(a)}</div>
+    <div style="flex:1;min-width:200px"><h1 style="font-size:24px">${esc(a.name)} <span class="muted" style="font-size:15px;font-family:system-ui;font-weight:500">${a.id}</span></h1><div class="row wrap" style="margin-top:6px">${chip(st)}<span class="muted" style="font-size:13px">${stateDesc[st]()}</span></div></div>
+    <div class="row wrap"><button class="btn ghost sm" data-edit="${a.id}">Edit</button><button class="btn ghost sm" data-modal="transfer">Transfer herd</button><button class="btn sm" data-modal="device">${a.dev?"Replace device":"Assign device"}</button></div></div>
+  ${st==="DELAYED"?`<div class="notice warn" style="margin-bottom:14px"><strong>Delayed position.</strong> GPS fix recorded ${ago(a.gpsMin)}; received by the server ${ago(a.commMin)} after a GSM coverage gap. This is not the animal's live location.</div>`:""}
+  ${st==="STALE"?`<div class="notice err" style="margin-bottom:14px"><strong>Stale.</strong> Last GPS fix ${ago(a.gpsMin)}. Showing the last known position.</div>`:""}
+  ${st==="UNKNOWN"?(a.dev?`<div class="notice info" style="margin-bottom:14px">${a.dev} is assigned. No valid GPS fix has been received yet.</div>`:`<div class="notice info" style="margin-bottom:14px">No tracking device is assigned, so there is no location. <button class="btn sm" data-modal="device">Assign device</button></div>`):""}
+  <div class="profile-grid"><div class="grid" style="align-content:start">
+    <div class="card"><h3 style="font-size:16px;margin-bottom:10px">General</h3><dl class="dl"><dt>Species</dt><dd>${esc(a.sp)}</dd><dt>Breed</dt><dd>${esc(a.breed)}</dd><dt>Sex</dt><dd>${a.sex==="F"?"Female":"Male"}</dd><dt>Date of birth</dt><dd>${esc(a.dob)}</dd><dt>Colour</dt><dd>${esc(a.col)}</dd><dt>Herd</dt><dd>${HERDS[a.herd]}</dd><dt>Farm</dt><dd>Sample Farm · Kweneng</dd></dl></div>
+    <div class="card"><h3 style="font-size:16px;margin-bottom:10px">Device</h3>${a.dev?(()=>{const d=DEVICES.find(x=>x.id===a.dev)||{};return `<dl class="dl"><dt>Device ID</dt><dd>${a.dev}</dd><dt>Model</dt><dd>${esc(d.mfr)} ${esc(d.model)} <span class="sim">simulated</span></dd><dt>Battery</dt><dd>${batt(a.bat)}</dd><dt>GSM signal</dt><dd>${val(a.gsm,"%")}</dd><dt>Last GPS fix</dt><dd>${ago(a.gpsMin)}</dd><dt>Last server contact</dt><dd>${ago(a.commMin)}</dd></dl>`})():'<p class="muted">No device assigned.</p>'}</div>
+  </div><div class="grid" style="align-content:start">
+    <div class="card" style="padding:0;overflow:hidden">${a.x!=null?mapBox({h:"260px",trail:a.id,focus:a,ctl:false}):`<div style="height:180px;display:grid;place-items:center" class="muted">No valid location</div>`}<div style="padding:12px 16px"><dl class="dl"><dt>Coordinates</dt><dd>${coords(a)}</dd><dt>Speed</dt><dd>${val(a.spd," km/h")}</dd><dt>History</dt><dd>${TRAIL[a.id]?TRAIL[a.id].length+" positions in the last 6 h":"No history in range"}</dd></dl></div></div>
+    <div class="card"><h3 style="font-size:16px">Alerts &amp; geofence events</h3>${alertList(al,true,"No alerts for this animal.")}</div>
+  </div></div>`;
+}
+function scrDevices(){
+  return `<div class="page-h"><div><h1>Tracking devices</h1><div class="muted" style="font-size:13px">IMEIs are partly hidden. SIM credentials are never shown.</div></div><button class="btn sm" data-modal="newdevice">+ Register device</button></div>
+  <div class="card scroll"><table><thead><tr><th>Device ID</th><th>Manufacturer · model</th><th>IMEI</th><th>Animal</th><th>Connectivity</th><th>Battery</th><th>Last contact</th><th>Type</th></tr></thead><tbody>
+  ${DEVICES.map(d=>{const a=A.find(x=>x.dev===d.id);const on=a&&a.commMin!=null&&a.commMin<=S.thr;return `<tr><td><strong>${d.id}</strong></td><td>${esc(d.mfr)} · ${esc(d.model)}</td><td><code>${d.imei.slice(0,4)}•••••••${d.imei.slice(-4)}</code></td><td>${a?`<a href="#" data-animal="${a.id}" data-open="1">${a.id}</a>`:'<span class="muted">Unassigned</span>'}</td><td>${a?`<span class="tag ${on?'ok':'no'}">${on?"Online":"Offline"}</span>`:'<span class="tag sev-low">In stock</span>'}</td><td>${a?batt(a.bat):"—"}</td><td>${a?ago(a.commMin):"—"}</td><td><span class="sim">simulated</span></td></tr>`;}).join("")}
+  </tbody></table></div>
+  <div class="card" style="margin-top:16px"><h2 style="font-size:18px;margin-bottom:8px">Communication log</h2><table><tbody>${LOG.map(l=>`<tr><td class="muted" style="white-space:nowrap">${l[0]}</td><td><strong>${l[1]}</strong></td><td>${l[2]}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function scrGeofences(){
+  const d=S.drawing;
+  return `<div class="page-h"><div><h1>Geofences</h1><div class="muted" style="font-size:13px">Exit alerts fire only when a fix is outside the boundary by more than its GPS accuracy margin, to avoid false alarms at the edge.</div></div>
+    ${d?`<div class="row"><span class="muted">${d.pts.length} points</span><button class="btn sm ghost" data-act="cancel-draw">Cancel</button><button class="btn sm" data-act="finish-draw" ${d.pts.length<3?"disabled":""}>Save boundary</button></div>`:`<button class="btn sm" data-act="start-draw">+ Draw boundary</button>`}</div>
+  ${d?`<div class="notice info" style="margin-bottom:12px">Click the map to add corner points, then save. You need at least 3.</div>`:""}
+  <div class="mapcols">${mapBox({h:"100%",draw:!!d})}<div class="card" style="overflow:auto">
+    ${FENCES.map(f=>`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(f.name)}</strong><span class="tag sev-low">${f.type}</span></div>
+    <div class="muted" style="font-size:13px">Assigned: ${f.herd!=null?HERDS[f.herd]:"No herd"}</div>
+    <div class="row wrap" style="margin-top:6px;font-size:13px"><label class="row" style="gap:6px"><input type="checkbox" data-fence="${f.id}" data-k="entry" ${f.entry?"checked":""}>Entry alert</label><label class="row" style="gap:6px"><input type="checkbox" data-fence="${f.id}" data-k="exit" ${f.exit?"checked":""}>Exit alert</label><button class="btn sm ghost" data-delfence="${f.id}" style="margin-left:auto">Delete</button></div></div>`).join("")}
+  </div></div>`;
+}
+function scrAlerts(){
+  const F={All:()=>true,Unacknowledged:a=>!a.ack,Geofence:a=>a.type.startsWith("Geofence"),Device:a=>/Device|Communication|Tracking/.test(a.type),Battery:a=>a.type==="Low battery"};
+  return `<div class="page-h"><h1>Alerts</h1><div class="row wrap"><button class="btn ghost sm" data-ackall="1">Acknowledge all</button><button class="btn ghost sm" data-go="settings">Notification settings</button></div></div>
+  <div class="card"><div class="row wrap" style="gap:6px;margin-bottom:6px">${Object.keys(F).map(f=>`<button class="btn sm ${S.alertFilter===f?'':'ghost'}" data-af="${f}">${f}${f==="Unacknowledged"?` (${unacked()})`:""}</button>`).join("")}</div>${alertList(ALERTS.filter(F[S.alertFilter]))}</div>`;
+}
+function scrReports(){
+  const r=S.report;
+  return `<div class="page-h"><div><h1>Reports</h1><div class="muted" style="font-size:13px">Generated from the records held for this farm.</div></div></div>
+  <div class="card"><div class="row wrap"><label class="field">Report<select class="in" id="rtype"><option>Herd status summary</option><option>Device health</option><option>Alert history</option></select></label><label class="field">Period<select class="in"><option>Last 24 hours</option><option>Last 7 days</option><option>Last 30 days</option></select></label><button class="btn" data-act="report" style="align-self:flex-end">Generate</button></div></div>
+  ${r?`<div class="card" style="margin-top:16px"><div class="row between wrap"><h2 style="font-size:18px">${r.title}</h2><button class="btn sm ghost" data-act="copy-report">Copy as CSV</button></div><p class="muted" style="font-size:13px">Generated ${r.at} · freshness threshold ${S.thr} min · <span class="sim">Simulated data</span></p><div class="scroll"><table><thead><tr>${r.head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${r.rows.map(row=>`<tr>${row.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`:`<p class="muted" style="margin-top:16px">Choose a report and press Generate.</p>`}`;
+}
+function scrSettings(){
+  const n=S.notif;
+  return `<h1 style="font-size:26px;margin-bottom:16px">Settings</h1><div class="cols">
+  <div class="card"><h2 style="font-size:18px">Location freshness</h2><p class="muted" style="font-size:14px">A position counts as LIVE only if its GPS fix is newer than this, and it did not arrive as a delayed upload. Set it a little above the trackers' reporting interval.</p>
+   <label class="field" style="margin-top:8px">Freshness threshold: <strong style="color:var(--text);font-size:20px">${S.thr} min</strong><input type="range" min="5" max="240" step="5" value="${S.thr}" data-thr aria-label="Freshness threshold in minutes"></label>
+   <div class="row wrap" style="margin-top:12px">${Object.entries(counts()).map(([k,v])=>`<span>${chip(k)} ${v}</span>`).join("")}</div>
+   <p class="muted" style="font-size:13px">Move the slider and watch the animals change state across the app.</p></div>
+  <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Notifications</h2>${[["email","Email"],["sms","SMS"],["whatsapp","WhatsApp"],["push","Browser push"],["quiet","Only high-severity alerts between 22:00 and 05:00"]].map(([k,l])=>`<label class="row" style="padding:8px 0;border-bottom:1px solid var(--border)"><input type="checkbox" data-notif="${k}" ${n[k]?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)">${l}</label>`).join("")}
+   <h2 style="font-size:18px;margin:18px 0 8px">Farm members</h2><table><tbody><tr><td>R. Killian</td><td><span class="tag ok">Owner</span></td></tr><tr><td>Farm manager</td><td><span class="tag sev-low">Manager</span></td></tr><tr><td>Herder</td><td><span class="tag sev-low">Viewer</span></td></tr></tbody></table>
+   <button class="btn ghost sm" style="margin-top:10px" data-act="signout">Sign out</button></div></div>`;
+}
+function scrAuth(){
+  const reg=S.authView==="register", rec=S.authView==="recover";
+  return `<div class="app" id="app"><div class="auth"><div class="side">${logo("#fff",30)}<div><h2>Know where your livestock are.</h2><p style="opacity:.85;max-width:36ch">Track. Protect. Grow.</p></div><span style="font-size:13px;opacity:.75">Prototype · sign-in is simulated</span></div>
+  <form data-auth><h1 style="font-size:26px">${reg?"Create your account":rec?"Reset your password":"Sign in"}</h1>
+   ${reg?`<label class="field">Full name<input required autocomplete="name"></label><label class="field">Farm name<input required></label>`:""}
+   <label class="field">Email or phone<input required autocomplete="username"></label>
+   ${rec?"":`<label class="field">Password<input type="password" required minlength="8" autocomplete="${reg?"new-password":"current-password"}"></label>`}
+   <button class="btn" type="submit">${reg?"Create account":rec?"Send reset link":"Sign in"}</button>
+   <div class="row between wrap" style="font-size:14px">${reg||rec?`<a href="#" data-auth-view="login">Back to sign in</a>`:`<a href="#" data-auth-view="register">Create an account</a><a href="#" data-auth-view="recover">Forgot password?</a>`}</div>
+   ${reg?`<p class="muted" style="font-size:13px">We'll send a code to verify your email or phone.</p>`:""}</form></div></div>`;
+}
+
+/* ======================= Modals ======================= */
+function modal(){
+  const m=S.modal; if(!m) return "";
+  const a=byId(S.animal);
+  let body="";
+  if(m.type==="animal"){const e=m.edit?byId(m.edit):{};body=`<h2 style="font-size:20px;margin-bottom:12px">${m.edit?"Edit "+esc(e.name):"Register animal"}</h2><form data-form="animal" class="form-grid">
+    <label class="field">Animal ID<input name="id" required value="${esc(e.id||"COW-"+String(A.length+1).padStart(3,"0"))}" ${m.edit?"readonly":""} pattern="[A-Z]{3}-[0-9]{3,}"></label><label class="field">Name<input name="name" required value="${esc(e.name||"")}"></label>
+    <label class="field">Species<select name="sp">${["Cattle","Goat","Sheep"].map(s=>`<option ${e.sp===s?"selected":""}>${s}</option>`).join("")}</select></label><label class="field">Breed<input name="breed" value="${esc(e.breed||"")}"></label>
+    <label class="field">Sex<select name="sex"><option value="F" ${e.sex==="F"?"selected":""}>Female</option><option value="M" ${e.sex==="M"?"selected":""}>Male</option></select></label><label class="field">Date of birth<input type="date" name="dob" value="${esc(e.dob||"")}"></label>
+    <label class="field">Colour<input name="col" value="${esc(e.col||"")}"></label><label class="field">Herd<select name="herd">${HERDS.map((h,i)=>`<option value="${i}" ${e.herd===i?"selected":""}>${h}</option>`).join("")}</select></label>
+    <div class="row between" style="grid-column:1/-1;margin-top:6px">${m.edit?`<button type="button" class="btn danger sm" data-archive="${e.id}">Archive animal</button>`:"<span></span>"}<div class="row"><button type="button" class="btn ghost" data-close="1">Cancel</button><button class="btn">Save</button></div></div></form>`;}
+  if(m.type==="transfer") body=`<h2 style="font-size:20px;margin-bottom:12px">Transfer ${esc(a.name)}</h2><form data-form="transfer" class="grid"><label class="field">New herd<select name="herd">${HERDS.map((h,i)=>`<option value="${i}" ${a.herd===i?"selected":""}>${h}</option>`).join("")}</select></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close="1">Cancel</button><button class="btn">Transfer</button></div></form>`;
+  if(m.type==="device"){const free=DEVICES.filter(d=>!A.some(x=>x.dev===d.id));body=`<h2 style="font-size:20px;margin-bottom:12px">${a.dev?"Replace":"Assign"} device for ${esc(a.name)}</h2>${free.length?`<form data-form="device" class="grid"><label class="field">Unassigned device<select name="dev">${free.map(d=>`<option value="${d.id}">${d.id} · ${esc(d.model)}</option>`).join("")}</select></label>${a.dev?`<p class="muted" style="font-size:13px">${a.dev} will be unassigned and kept in stock. Its history stays with ${esc(a.name)}.</p>`:""}<div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close="1">Cancel</button><button class="btn">Confirm</button></div></form>`:`<p>No unassigned devices. Register one first.</p><button class="btn" data-modal="newdevice">Register device</button>`}`;}
+  if(m.type==="newdevice") body=`<h2 style="font-size:20px;margin-bottom:12px">Register device</h2><form data-form="newdevice" class="form-grid"><label class="field">Manufacturer<select name="mfr"><option>Teltonika</option><option>Digital Matter</option></select></label><label class="field">Model<select name="model"><option>TAT140</option><option>Oyster3 Global</option></select></label><label class="field" style="grid-column:1/-1">IMEI (15 digits)<input name="imei" required pattern="[0-9]{15}" inputmode="numeric"></label><div class="row" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn ghost" data-close="1">Cancel</button><button class="btn">Register</button></div></form>`;
+  if(m.type==="export"){const csv=["animal_id,name,species,breed,sex,date_of_birth,colour,herd,device,status",...A.map(a=>[a.id,a.name,a.sp,a.breed,a.sex,a.dob,a.col,HERDS[a.herd],a.dev,stateOf(a)].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(","))].join("\n");body=`<h2 style="font-size:20px;margin-bottom:12px">Export CSV</h2><label class="field">${A.length} animals<textarea readonly id="csvout" style="min-height:220px">${esc(csv)}</textarea></label><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-close="1">Close</button><button class="btn" data-act="copy-csv">Copy</button></div>`;}
+  if(m.type==="import") body=`<h2 style="font-size:20px;margin-bottom:12px">Import CSV</h2><form data-form="import" class="grid"><label class="field">Paste rows: animal_id,name,species,breed,sex,date_of_birth,colour,herd<textarea name="csv" placeholder="COW-020,Masego,Cattle,Tswana,F,2022-05-01,Red,River Camp"></textarea></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close="1">Cancel</button><button class="btn">Import</button></div></form>`;
+  return `<div class="modal-bg" data-close-bg="1"><div class="modal" role="dialog" aria-modal="true">${body}</div></div>`;
+}
+
+function appView(){
+  if(!S.authed) return scrAuth();
+  const fn={dashboard:scrDashboard,map:scrMap,animals:scrAnimals,profile:scrProfile,devices:scrDevices,geofences:scrGeofences,alerts:scrAlerts,reports:scrReports,settings:scrSettings}[S.screen];
+  const tabs=SCREENS.map(([s,l])=>`<button class="${S.screen===s?'on':''}" data-go="${s}">${l}${s==="alerts"?` (${unacked()})`:""}</button>`).join("");
+  return `<div class="app" id="app"><header class="top">${logo("var(--primary)")}<nav aria-label="Main">${tabs}</nav><div class="farm muted">Sample Farm ▾</div></header><div class="mobnav">${tabs}</div><div class="content">${fn()}</div>${modal()}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:""}</div>`;
+}
+
+/* ======================= Marketing site ======================= */
+const PRICING=[{n:"Smallholder",p:"P —",u:"per animal / month",f:["Up to 25 animals","Live map and geofence alerts","SMS and WhatsApp alerts","Shared farm access for 2 people"]},{n:"Commercial",p:"P —",u:"per animal / month",f:["Unlimited animals and herds","Multiple farms","Reports and CSV export","Unlimited members with roles"],hl:true},{n:"Enterprise",p:"Contact us",u:"",f:["Feedlots and co-operatives","API access","Custom hardware and SIM plans","Dedicated onboarding"]}];
+function siteView(){
+  const sec=(id,inner,cls="")=>`<section id="s-${id}" class="band ${cls}">${inner}</section>`;
+  return `<div class="app site" id="app">
+  <nav class="s-nav">${logo("var(--primary)",28)}<div class="links">${[["solution","Solution"],["how","How it works"],["features","Features"],["hardware","Hardware"],["pricing","Pricing"],["faq","FAQs"],["contact","Contact"]].map(([i,l])=>`<a href="#" data-jump="${i}">${l}</a>`).join("")}</div><div class="cta"><button class="btn ghost sm" data-mode="app">Sign in</button><button class="btn sm" data-jump="contact">Book a demo</button></div></nav>
+  ${sec("home",`<div><h1>Smarter Livestock Management. Greater Peace of Mind.</h1><p class="lead" style="margin:16px 0 22px">Know where your livestock are, protect your herd and manage your farm using intelligent GPS tracking and GSM connectivity.</p><div class="row wrap"><button class="btn" data-jump="contact">Request a demonstration</button><button class="btn ghost" data-act="register-cta">Create an account</button></div><p class="muted" style="font-size:13px;margin-top:14px">Built for Botswana's cattle posts and commercial ranches.</p></div>
+    <div class="pic">${heroArt()}</div>`,"hero")}
+  ${sec("solution",`<h2>One ledger for every animal, wherever it grazes</h2><p class="lead">MTR fits proven GPS/GSM trackers to your animals and puts their positions, battery and connection status in a web app that works on any phone or computer.</p>
+    <div class="cards3" style="margin-top:24px">${[["Find animals fast","See every tagged animal on a map, with its last fix time, so you know whether a position is live or hours old."],["Act on theft and straying","Draw boundaries around camps and kraals. Get an alert when an animal leaves, by SMS, WhatsApp or email."],["Works when coverage drops","Trackers keep recording GPS while out of signal and upload when they reconnect. MTR shows those positions as delayed, never as live."]].map(([h,p])=>`<div class="card"><h3 style="font-size:19px;margin-bottom:6px">${h}</h3><p class="muted" style="margin:0">${p}</p></div>`).join("")}</div>`)}
+  ${sec("how",`<h2>How it works</h2><div class="cards4" style="margin-top:20px;counter-reset:st">${[["Fit the collar","An MTR-labelled collar with a GPS/GSM tracker goes on each animal you want to follow."],["Positions over GSM","The tracker sends its location over the local mobile network on a schedule you choose."],["Gaps are filled","Out of coverage, it stores positions and sends them later with their original times."],["You decide","The map, alerts and reports show what is happening, and how fresh each position is."]].map(([h,p])=>`<div class="step card"><h3 style="font-size:17px;margin-bottom:8px">${h}</h3><p class="muted" style="margin:0;font-size:15px">${p}</p></div>`).join("")}</div>`,"")}
+  ${sec("features",`<h2>Features</h2><div class="cards3" style="margin-top:20px">${["Live tracking map with herd filters and trails","Polygon and circular geofences with entry and exit alerts","Battery and signal monitoring for every device","Animal register with CSV import and export","Offline-device and tracking-interruption alerts","Multi-farm access with owner, manager and viewer roles"].map(f=>`<div class="card" style="display:flex;gap:10px"><span style="color:var(--accent);font-weight:700">✓</span><span>${f}</span></div>`).join("")}</div>`)}
+  ${sec("platform",`<div class="split" style="align-items:center"><div><h2 style="color:#FFF4E6">On your phone, tablet or office computer</h2><p class="lead">The MTR web app adapts to any screen. Nothing to install; open it in the browser you already use.</p><button class="btn" data-mode="app" style="margin-top:12px">Explore the app</button></div><div class="row" style="gap:14px;justify-content:center">${devicesArt()}</div></div>`,"dark")}
+  ${sec("hardware",`<h2>Hardware</h2><p class="lead">We use rugged, commercially proven trackers rather than building our own, and we test each model on Botswana's networks before we sell it.</p><div class="split" style="margin-top:20px"><div class="card"><h3 style="font-size:18px;margin-bottom:6px">What we look for</h3><ul style="margin:0;padding-left:18px;color:var(--text-2)"><li>Works on 2G (900/1800 MHz) and 4G band 3 — what Mascom, Orange and BTC run</li><li>Stores positions while out of signal</li><li>Waterproof housing and multi-year battery</li><li>An open, documented data protocol</li></ul></div><div class="card"><h3 style="font-size:18px;margin-bottom:6px">Current status</h3><p class="muted" style="margin:0">Two tracker models are shortlisted and enter field testing next. Hardware prices will be published after testing.</p><button class="btn ghost sm" data-mode="p2" style="margin-top:12px">See the hardware evaluation</button></div></div>`)}
+  ${sec("segments",`<div class="split"><div class="card"><h2 style="font-size:24px">For smallholders and cattle posts</h2><p class="muted">Collar your most valuable animals or a few lead animals per herd. Get WhatsApp alerts and check the map from a basic smartphone.</p><button class="btn ghost sm" data-jump="contact">Talk to us</button></div><div class="card"><h2 style="font-size:24px">For commercial ranches</h2><p class="muted">Manage several farms and hundreds of animals, give your managers their own access, and export reports for planning.</p><button class="btn ghost sm" data-jump="contact">Book a demo</button></div></div>`)}
+  ${sec("pricing",`<h2>Pricing</h2><p class="lead">Prices will be confirmed after pilot testing. The figures below are placeholders.</p><div class="cards3" style="margin-top:20px">${PRICING.map(p=>`<div class="card price" style="${p.hl?'border:2px solid var(--primary)':''}"><h3 style="font-size:19px">${p.n}</h3><div><span class="amt">${p.p}</span> <span class="muted" style="font-size:14px">${p.u}</span></div><ul>${p.f.map(f=>`<li>${f}</li>`).join("")}</ul><button class="btn ${p.hl?'':'ghost'}" data-jump="contact">${p.p==="Contact us"?"Contact sales":"Join the waiting list"}</button></div>`).join("")}</div><p class="muted" style="font-size:13px;margin-top:10px">Placeholder pricing, pending commercial approval. Prices in Botswana pula (P). Tracker hardware is charged separately.</p>`)}
+  ${sec("about",`<div class="split"><div><h2>About MTR</h2><p class="lead">MTR is a Botswana agritech start-up. We started with a simple question from farmers: where are my animals right now? Our first product answers it, and the same platform can later follow vehicles, wildlife and other assets.</p></div><div class="card" style="align-self:start"><h3 style="font-size:18px;margin-bottom:6px">Our principles</h3><ul style="margin:0;padding-left:18px;color:var(--text-2)"><li>Never show old data as live</li><li>Your herd data belongs to you</li><li>Test on real farms before we sell</li></ul></div></div>`)}
+  ${sec("faq",`<h2>Frequently asked questions</h2><div style="max-width:780px;margin-top:10px">${[["Does it work without mobile coverage?","Trackers keep recording GPS when out of coverage and upload the stored positions when they reconnect. Until then the app shows the last position as stale, and labels late positions as delayed."],["How long does the battery last?","It depends on how often the tracker reports. A tracker sending one position a day can run for years; one reporting every few minutes needs a new battery much sooner. We'll publish tested figures after our pilot."],["Which networks are supported?","We're testing trackers that use 2G and 4G, which are available from Mascom, Orange and BTC."],["Can several people see the same farm?","Yes. Invite managers and herders with their own login and role."],["Who owns the location data?","You do. Livestock locations are sensitive, and only people you invite can see your farm."]].map(([q,a])=>`<details><summary>${q}</summary><p class="muted" style="margin:8px 0 0">${a}</p></details>`).join("")}</div>`)}
+  ${sec("contact",`<div class="split"><div><h2>Contact us</h2><p class="lead">Ask a question, request a demonstration, or join the pilot waiting list.</p><p style="margin-top:16px">WhatsApp: <strong>+267 7X XXX XXX</strong> <span class="muted">(number to be confirmed)</span><br>Email: <strong>hello@mtr.example</strong> <span class="muted">(placeholder)</span></p></div>
+    <form data-form="enquiry" class="card form-grid"><label class="field">Name<input name="n" required autocomplete="name"></label><label class="field">Phone or email<input name="c" required></label><label class="field">Enquiry<select name="t"><option>Demonstration request</option><option>General question</option><option>Pilot waiting list</option></select></label><label class="field">Herd size<select name="h"><option>Under 25</option><option>25–200</option><option>200+</option></select></label><label class="field" style="grid-column:1/-1">Message<textarea name="m" style="font-family:inherit;font-size:15px"></textarea></label><div style="grid-column:1/-1"><button class="btn">Send enquiry</button></div>${S.sent?`<div class="notice info" style="grid-column:1/-1">Thanks, ${esc(S.sent)}. This prototype doesn't send messages yet, so nothing was submitted.</div>`:""}</form></div>`)}
+  <footer><div class="row between wrap">${logo("#D9C7B2",24)}<span>Track. Protect. Grow.</span><span>© 2026 MTR · Gaborone, Botswana</span></div></footer>
+  ${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:""}</div>`;
+}
+function heroArt(){ // layered savanna scene with a collared cow and map pins
+  return `<svg viewBox="0 0 480 360" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of cattle in a fenced camp with location pins">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C98B"/><stop offset="1" stop-color="#F8E6C8"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A86A"/><stop offset="1" stop-color="#A9824A"/></linearGradient></defs>
+  <rect width="480" height="360" fill="url(#sky)"/><circle cx="370" cy="96" r="38" fill="#FBEFD7"/>
+  <path d="M0 210 Q120 180 240 200 T480 190 V360 H0Z" fill="#D8B77C"/><path d="M0 240 Q160 215 300 238 T480 230 V360 H0Z" fill="url(#gr)"/>
+  <g fill="#5E4A2A"><path d="M60 200 q-2-38 4-48 q-24-4-36 4 q14-12 34-12 q-10-12-26-12 q22 0 30 10 q4-12 18-16 q-8 10-8 18 q20-6 34 4 q-20-2-30 4 q6 10 4 48z"/><path d="M410 205 q-2-30 3-38 q-18-3-28 3 q11-10 27-10 q-8-9-20-9 q17 0 23 8 q3-9 14-12 q-6 8-6 14 q16-5 27 3 q-16-2-24 3 q5 8 3 38z"/></g>
+  <g stroke="#7A5A33" stroke-width="3"><line x1="20" y1="300" x2="460" y2="282"/><line x1="20" y1="320" x2="460" y2="302"/></g><g fill="#7A5A33">${[30,110,190,270,350,430].map(x=>`<rect x="${x}" y="${276-x*0.04}" width="6" height="56"/>`).join("")}</g>
+  <g transform="translate(170 205)"><ellipse cx="70" cy="78" rx="70" ry="8" fill="#000" opacity=".12"/><path d="M10 30 q0-22 30-24 h70 q22 0 26 20 l4 14 q-4 8-14 6 l-6 26 h-10 l-2-22 h-62 l-4 24 h-10 l-2-26 q-20-4-20-18z" fill="#8B3A1F"/><path d="M118 8 q16-6 26 4 q6 10-2 18 q-8 6-18 2z" fill="#8B3A1F"/><path d="M128 4 l-6-8 M140 6 l8-8" stroke="#EADBC0" stroke-width="3" stroke-linecap="round"/><path d="M112 14 q6 14 0 26" stroke="var(--secondary)" stroke-width="6" fill="none"/><rect x="104" y="30" width="16" height="12" rx="3" fill="#2B1D14"/><circle cx="112" cy="36" r="2" fill="var(--secondary)"/></g>
+  ${[[90,120,"var(--success)"],[300,140,"var(--success)"],[420,150,"#fff"]].map(([x,y,c])=>`<g transform="translate(${x} ${y})"><path d="M0 0c-9 0-15 6.6-15 14.6C-15 25 0 38 0 38s15-13 15-23.4C15 6.6 9 0 0 0z" fill="var(--primary)"/><circle cy="14" r="5.5" fill="${c}" stroke="${c==="#fff"?"var(--warning)":"none"}" stroke-width="2"/></g>`).join("")}
+  </svg>`;
+}
+function devicesArt(){
+  return `<svg viewBox="0 0 220 160" width="260" role="img" aria-label="Laptop showing the app"><rect x="20" y="10" width="180" height="115" rx="8" fill="#3B2A1F"/><rect x="28" y="18" width="164" height="99" fill="#FAF5EC"/><rect x="28" y="18" width="164" height="12" fill="#FFFDF8"/><rect x="32" y="22" width="22" height="4" fill="var(--primary)"/><rect x="34" y="36" width="70" height="34" fill="#E7ECDD"/>${[[50,48],[62,56],[80,46],[90,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="var(--success)"/>`).join("")}<rect x="110" y="36" width="76" height="8" fill="#E8DCC8"/><rect x="110" y="48" width="60" height="8" fill="#E8DCC8"/><rect x="110" y="60" width="68" height="8" fill="#E8DCC8"/><rect x="34" y="76" width="152" height="6" fill="var(--success)" opacity=".7"/><rect x="34" y="86" width="100" height="6" fill="var(--warning)" opacity=".7"/><path d="M0 128h220l-14 16H14z" fill="#5A4636"/></svg>
+  <svg viewBox="0 0 80 160" width="96" role="img" aria-label="Phone showing the app"><rect x="4" y="4" width="72" height="152" rx="12" fill="#3B2A1F"/><rect x="10" y="16" width="60" height="128" rx="4" fill="#FAF5EC"/><rect x="10" y="16" width="60" height="12" fill="var(--primary)"/><rect x="14" y="34" width="52" height="40" fill="#E7ECDD"/>${[[26,48],[40,58],[54,44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="var(--success)"/>`).join("")}<rect x="14" y="80" width="52" height="12" rx="3" fill="#FFFDF8" stroke="#E8DCC8"/><rect x="14" y="96" width="52" height="12" rx="3" fill="#FFFDF8" stroke="#E8DCC8"/><rect x="14" y="112" width="52" height="12" rx="3" fill="#FFFDF8" stroke="#E8DCC8"/></svg>`;
+}
+
+/* ======================= Phase 2 workspace ======================= */
+const BW = {name:"Botswana (Mascom, Orange, BTC)", gsm:["B8 900 MHz","B3 1800 MHz (BTC)"], umts:["B1 2100 MHz"], lte:["B3 1800 MHz"], ltem:"No commercial LTE-M / NB-IoT launch found"};
+const DEV2 = [
+ {id:"tat140",mfr:"Teltonika",model:"TAT140 (EU variant QJIB0)",tier:"Preferred",gnss:"GPS, GLONASS, Galileo, BeiDou (L1)",cell:"LTE Cat 1 + 2G fallback",lte:"B1/B3/B5/B7/B8/B20/B28",gsm:"B2/B3/B5/B8",bw:"yes",bwNote:"LTE B3 and GSM B8/B3 match all three operators",sim:"Micro-SIM (local or roaming IoT SIM)",battery:"Li-SOCl₂ 7.2 V 2200 mAh, swappable, not rechargeable",life:"Up to 3–4 yrs at 1 report/day (manufacturer); far less at livestock rates — test",ip:"IP68",mount:"Asset tracker; needs a collar housing",weight:"Not checked",interval:"Periodic, movement-based, weekly scheduler",storage:"128 MB flash, ~220,000 records",sync:"Re-sends records the server has not acknowledged",protocol:"Codec 8 / 8E over TCP or UDP (public spec)",api:"Direct to our server; no vendor cloud needed",method:"A · Direct",fw:"OTA via Teltonika FOTA",price:"≈ US$78 / £64 ex VAT (EU retailers)",support:"Large global distributor network; public wiki",docs:"Public wiki, protocol docs, IO lists",difficulty:"Medium — binary TCP; decoder already written and tested",risk:"Not livestock-specific; one Teltonika page labels the TAT14x line end-of-life — confirm availability with distributor",scores:{net:5,store:5,integ:5,battery:3,livestock:2,cost:5}},
+ {id:"oyster",mfr:"Digital Matter",model:"Oyster3 Global",tier:"Preferred (alternate)",gnss:"u-blox M10: GPS, GLONASS, Galileo, BeiDou; ~2 m CEP ideal",cell:"LTE Cat 1bis + quad-band 2G",lte:"B1/B2/B3/B4/B5/B7/B12/B20/B28/B38/B40/B41/B66",gsm:"Quad-band (850/900/1800/1900)",bw:"yes",bwNote:"LTE B3 and 2G 900/1800 match",sim:"Internal nano SIM",battery:"3 × AA lithium, user-replaceable",life:"~8 yrs daily · ~2.5 yrs movement-based · ~1.5 yrs hourly (manufacturer)",ip:"IP68, IK07",mount:"Asset tracker; vendor references livestock collar housings",weight:"170 g with batteries",interval:"Heartbeat, movement-based, recovery mode",storage:"Flash logging: >29 days at 30-s logging",sync:"Logged records uploaded on reconnection",protocol:"Proprietary binary TCP (docs under NDA) or JSON via vendor connectors",api:"Device Manager → HTTP/JSON, MQTT or raw TCP connector; or direct TCP",method:"B · Vendor cloud (or A with NDA docs)",fw:"OTA via Device Manager",price:"Not published — request a quote",support:"Established vendor; support portal",docs:"Integration docs under NDA",difficulty:"Low with HTTP connector; adds a vendor dependency",risk:"Device Manager is a dependency; subscription cost unknown",scores:{net:5,store:4,integ:4,battery:5,livestock:3,cost:3}},
+ {id:"lansitec",mfr:"Lansitec",model:"NTN Livestock Tracking Tag (Cat-1)",tier:"Watch list",gnss:"GPS, BDS, GLONASS, QZSS; <2.5 m CEP",cell:"LTE Cat 1 (no 2G fallback listed); LTE-M/NB-IoT/NTN variants",lte:"Europe/Africa variant: B1/B3/B5/B7/B8/B20",gsm:"Not listed",bw:"partial",bwNote:"LTE B3 matches, but no 2G fallback for areas with only 2G",sim:"Nano SIM or eSIM",battery:"Li-ion with 0.34 W solar panel (capacity listed as both 150 and 300 mAh)",life:"“100 GPS reports” on battery alone; relies on solar",ip:"IP66",mount:"Livestock tag (attachment not specified)",weight:"32 g",interval:"Configurable: heartbeat, GNSS, Bluetooth",storage:"Not stated",sync:"Not stated",protocol:"MQTT, HTTP(S), TCP, UDP",api:"Direct to our server",method:"A · Direct",fw:"FOTA over Bluetooth",price:"Not published",support:"Unknown in Southern Africa",docs:"Payload documentation not public",difficulty:"Unknown until docs are obtained",risk:"No offline storage confirmed; small battery; no 2G",scores:{net:3,store:1,integ:3,battery:2,livestock:5,cost:3}}
+];
+const EXCLUDED = [
+ ["Digital Matter Oyster3 / Yabby3, Teltonika TAT141 (Cat-M1 primary)","Built around LTE-M / NB-IoT, which we found no evidence of in Botswana. TAT141 has a GSM fallback but the TAT140 is the better fit."],
+ ["Digitanimal collars","Connect over NB-IoT, LTE-M, Sigfox, LoRa or satellite — no confirmed path on Botswana networks. Satellite option worth revisiting for no-coverage areas."],
+ ["Digital Matter Oyster3 2G","End of life."],
+ ["Unbranded solar 4G collars","Some list suitable bands, but protocol documentation and offline storage could not be verified."]
+];
+const WEIGHTS={net:3,store:3,integ:2,battery:2,livestock:1,cost:1};
+const WLABEL={net:"Botswana network fit",store:"Offline storage & sync",integ:"Integration / docs",battery:"Battery",livestock:"Livestock fit",cost:"Cost transparency"};
+const total=d=>Object.entries(WEIGHTS).reduce((t,[k,w])=>t+d.scores[k]*w,0);
+const MAXS=Object.values(WEIGHTS).reduce((t,w)=>t+w*5,0);
+const P3=["GPS fix acquired outdoors within the expected time","Device identified by IMEI and accepted by the MTR ingest server","Records transmitted over Mascom, Orange and BTC SIMs","Server address and reporting interval configured remotely","Telemetry decoded into MTR standard format","Battery level / voltage reported","GPS positions recorded while out of GSM coverage (SIM removed or shielded)","Device reconnects automatically","Stored records uploaded with original timestamps","Duplicate uploads detected and stored once"];
+const SAMPLE_HEX="000000000000003608010000016B40D8EA30010000000000000000000000000000000105021503010101425E0F01F10000601A014E0000000000000000010000C7CF";
+
+function crc16(b){let c=0;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c&1?(c>>>1)^0xA001:c>>>1;}return c&0xFFFF;}
+function decodeCodec8(hex){
+  hex=hex.replace(/[^0-9a-f]/gi,"");
+  if(hex.length%2) throw new Error("Hex string has an odd number of characters");
+  const b=new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))), v=new DataView(b.buffer);
+  if(b.length<12) throw new Error("Too short for a Codec 8 TCP packet");
+  if(v.getUint32(0)!==0) throw new Error("Missing 4-byte zero preamble");
+  const len=v.getUint32(4); if(b.length<12+len) throw new Error(`Packet says ${len} data bytes but only ${b.length-12} are present`);
+  const data=b.subarray(8,8+len), crc=v.getUint32(8+len), crcOk=crc16(data)===crc;
+  const d=new DataView(data.buffer,data.byteOffset,data.byteLength); let p=0;
+  const codec=data[p++]; if(codec!==8) throw new Error(`Codec 0x${codec.toString(16)} — this decoder handles Codec 8 only`);
+  const n=data[p++], recs=[];
+  for(let r=0;r<n;r++){
+    const ts=new Date(Number(d.getBigUint64(p)));p+=8; const pr=data[p++]; const lon=d.getInt32(p)/1e7;p+=4; const lat=d.getInt32(p)/1e7;p+=4; const alt=d.getInt16(p);p+=2; const ang=d.getUint16(p);p+=2; const sats=data[p++]; const spd=d.getUint16(p);p+=2; const ev=data[p++];p++;
+    const io={}; for(const s of [1,2,4,8]){const c=data[p++];for(let i=0;i<c;i++){const id=data[p++];io[id]=s===1?data[p]:s===2?d.getUint16(p):s===4?d.getUint32(p):Number(d.getBigUint64(p));p+=s;}}
+    const fix=sats>0&&!(lat===0&&lon===0), now=new Date();
+    recs.push({device_id:"teltonika:<IMEI from handshake>",manufacturer:"Teltonika",timestamp:ts.toISOString(),received_at:now.toISOString(),latitude:fix?lat:null,longitude:fix?lon:null,altitude_m:fix?alt:null,gps_accuracy:null,satellites:sats,speed:fix?spd:null,heading:fix?ang:null,
+      battery_percentage:io[113]??null,battery_voltage_mv:io[67]??null,gsm_signal:io[21]!=null?Math.min(5,io[21])*20:null,source:"device",is_historical_upload:(now-ts)>5*60000,
+      raw:Object.fromEntries([["priority",pr],["event_io_id",ev],...Object.entries(io).filter(([k])=>![21,67,113].includes(+k)).map(([k,x])=>["io_"+k,x])])});
+  }
+  if(data[p++]!==n) throw new Error("Record count at start and end do not match");
+  return {crcOk,crcHex:crc.toString(16).toUpperCase().padStart(4,"0"),records:recs};
+}
+
+function p2View(){
+  const list=S.p2filter?DEV2.filter(d=>d.bw==="yes"):DEV2;
+  const rows=[["Tier","tier"],["Cellular","cell"],["LTE bands","lte"],["2G bands","gsm"],["Botswana fit","bw"],["SIM","sim"],["GNSS","gnss"],["Battery","battery"],["Battery life","life"],["Waterproofing","ip"],["Mounting","mount"],["Weight","weight"],["Reporting","interval"],["Offline storage","storage"],["Historical sync","sync"],["Protocol","protocol"],["API / data access","api"],["Integration method","method"],["Firmware","fw"],["Price","price"],["Support","support"],["Documentation","docs"],["Integration difficulty","difficulty"],["Key risk","risk"]];
+  const done=P3.filter((_,i)=>S.checks[i]).length;
+  return `<div class="app p2" id="app"><header class="top">${logo("var(--primary)")}<nav><button class="on">Phase 2 · Hardware discovery</button></nav><div class="farm muted">Report date 2 Dec 2026</div></header><div class="content">
+  <div class="page-h"><div><h1>Which tracker should MTR test first?</h1><p class="muted" style="margin:6px 0 0;max-width:70ch">Trackers that use 2G or 4G Cat 1 fit Botswana's networks. Trackers built only for LTE-M or NB-IoT don't, because we found no commercial LTE-M or NB-IoT network there. <strong style="color:var(--text)">Recommendation: buy 3 Teltonika TAT140 and 3 Digital Matter Oyster3 Global for Phase 3 field tests.</strong></p></div></div>
+
+  <div class="cols2">
+   <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Botswana networks</h2><table class="bandgrid"><thead><tr><th>Technology</th><th>Mascom</th><th>Orange</th><th>BTC</th></tr></thead><tbody>
+    <tr><td>2G GSM</td><td>900 (B8)</td><td>900 (B8)</td><td>900 + 1800</td></tr><tr><td>3G UMTS</td><td>2100 (B1)</td><td>2100 (B1)</td><td>2100 (B1)</td></tr><tr><td>4G LTE</td><td>1800 (B3)</td><td>1800 (B3)</td><td>1800 (B3)</td></tr><tr><td>LTE-M / NB-IoT</td><td colspan="3"><span class="tag no">No launch found</span></td></tr></tbody></table>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">4G reaches towns and some upgraded rural areas; 2G still covers more of the countryside. Coverage at the pilot farm must be measured on site.</p></div>
+   <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Weighted score</h2>${DEV2.map(d=>{const t=total(d);return `<div style="margin-bottom:12px"><div class="row between"><strong>${d.mfr} ${d.model.split(" (")[0]}</strong><span>${t} / ${MAXS}</span></div><div style="height:10px;border-radius:5px;background:color-mix(in srgb,var(--text-2) 15%,transparent);margin-top:4px"><div style="height:100%;width:${t/MAXS*100}%;border-radius:5px;background:${d.tier.startsWith("Preferred")?"var(--accent)":"var(--secondary)"}"></div></div></div>`;}).join("")}
+    <details><summary style="font-size:14px">How the score works</summary><table style="margin-top:8px"><thead><tr><th>Criterion</th><th class="num">Weight</th>${DEV2.map(d=>`<th class="num">${d.mfr.split(" ")[0]}</th>`).join("")}</tr></thead><tbody>${Object.keys(WEIGHTS).map(k=>`<tr><td>${WLABEL[k]}</td><td class="num">×${WEIGHTS[k]}</td>${DEV2.map(d=>`<td class="num">${d.scores[k]}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="muted" style="font-size:12px">Scores 1–5 are our judgement from the published specifications, not test results.</p></details></div>
+  </div>
+
+  <div class="card" style="margin-top:16px"><div class="row between wrap"><h2 style="font-size:18px">Comparison</h2><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-p2filter ${S.p2filter?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)">Fully Botswana-compatible only</label></div>
+   <div class="scroll" style="margin-top:8px"><table style="min-width:${list.length*260+160}px"><thead><tr><th style="width:160px"></th>${list.map(d=>`<th style="font-size:14px;color:var(--text)">${d.mfr}<br><span style="font-family:var(--serif);font-size:16px">${d.model}</span></th>`).join("")}</tr></thead><tbody>
+   ${rows.map(([l,k])=>`<tr><td class="muted" style="font-size:13px;white-space:nowrap">${l}</td>${list.map(d=>`<td style="font-size:13px">${k==="bw"?`<span class="tag ${d.bw==="yes"?"ok":"maybe"}">${d.bw==="yes"?"Compatible":"Partial"}</span><div class="muted" style="margin-top:4px">${d.bwNote}</div>`:k==="tier"?`<span class="tag ${d[k].startsWith("Preferred")?"ok":"maybe"}">${d[k]}</span>`:esc(d[k])}</td>`).join("")}</tr>`).join("")}
+   </tbody></table></div>
+   <details style="margin-top:6px"><summary style="font-size:14px">Ruled out (${EXCLUDED.length})</summary><table><tbody>${EXCLUDED.map(([n,w])=>`<tr><td style="width:40%"><strong>${n}</strong></td><td class="muted">${w}</td></tr>`).join("")}</tbody></table></details></div>
+
+  <div class="cols2" style="margin-top:16px">
+   <div class="card"><h2 style="font-size:18px;margin-bottom:6px">Integration: direct vs vendor cloud</h2>
+    <p style="font-size:14px;margin:0 0 8px"><strong>Method A · direct (TAT140).</strong> Tracker → MTR server over TCP (Codec 8). We own the data path and pay no platform fee. We write and run the decoder.</p>
+    <p style="font-size:14px;margin:0 0 8px"><strong>Method B · vendor cloud (Oyster3 Global).</strong> Tracker → Digital Matter Device Manager → MTR over HTTPS/JSON. Easier to start, with firmware and settings managed by the vendor. Adds a dependency and an unknown subscription cost.</p>
+    <p class="muted" style="font-size:13px;margin:0">Both adapters feed the same standard telemetry format, so the app doesn't care which one a record came from.</p></div>
+   <div class="card"><h2 style="font-size:18px;margin-bottom:6px">Phase 3 test budget (estimate)</h2><table><tbody>
+    <tr><td>3 × Teltonika TAT140</td><td class="num">≈ US$234</td></tr><tr><td>3 × Digital Matter Oyster3 Global</td><td class="num">Quote needed</td></tr><tr><td>Collar housings and straps</td><td class="num">To source</td></tr><tr><td>SIMs on Mascom, Orange and BTC</td><td class="num">Local cost</td></tr><tr><td>Small cloud server for ingest (3 months)</td><td class="num">To price</td></tr></tbody></table>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">TAT140 price from a UK retailer (≈ US$78 each); excludes shipping, duties and VAT.</p></div>
+  </div>
+
+  <div class="card" style="margin-top:16px"><h2 style="font-size:18px">Try the Teltonika decoder</h2><p class="muted" style="font-size:14px;margin:4px 0 10px">The same logic as <code>services/ingest</code> in the repo. Paste a Codec 8 TCP packet in hex, or use Teltonika's published sample.</p>
+   <div class="cols2"><div><label class="field">Codec 8 packet (hex)<textarea id="hexin" spellcheck="false">${esc(S.hex??SAMPLE_HEX)}</textarea></label><div class="row wrap" style="margin-top:8px"><button class="btn" data-act="decode">Decode</button><button class="btn ghost" data-act="sample">Load sample</button><button class="btn ghost" data-act="botswana">Simulated Botswana fix</button></div>
+    ${S.decoded?`<p style="font-size:14px;margin:10px 0 0">CRC ${S.decoded.crcHex}: <span class="tag ${S.decoded.crcOk?"ok":"no"}">${S.decoded.crcOk?"valid":"invalid — server would ACK 0"}</span> · ${S.decoded.records.length} record(s) · server ACK <code>${S.decoded.crcOk?S.decoded.records.length.toString(16).padStart(8,"0"):"00000000"}</code></p>`:""}${S.decodeErr?`<div class="notice err" style="margin-top:10px">${esc(S.decodeErr)}</div>`:""}</div>
+    <div><div class="field">MTR standard telemetry</div><pre>${S.decoded?esc(JSON.stringify(S.decoded.records,null,2)):"Press Decode"}</pre></div></div></div>
+
+  <div class="card" style="margin-top:16px"><div class="row between wrap"><h2 style="font-size:18px">Phase 3 field test checklist</h2><span class="muted">${done} of ${P3.length} passed</span></div><div class="checklist" style="margin-top:6px">${P3.map((t,i)=>`<label><input type="checkbox" data-check="${i}" ${S.checks[i]?"checked":""}><span>${i+1}. ${t}</span></label>`).join("")}</div><p class="muted" style="font-size:13px;margin:10px 0 0">Tick items as they pass on real hardware. The integration is production-ready only when all 10 pass, including periods without coverage.</p></div>
+  </div>${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:""}</div>`;
+}
+
+/* ======================= Hardware identity ======================= */
+function identityView(){
+  const sw=[["Primary","#9A4426"],["Secondary","#C08A2C"],["Accent","#3F6B4F"],["Background","#FAF5EC"],["Text","#2B1D14"]];
+  return `<div class="app site" id="app"><header class="top">${logo("var(--primary)")}<nav><button class="on">Hardware identity concept</button></nav></header>
+  <div class="band"><h1 style="font-size:32px">MTR on the animal</h1><p class="lead">We fit third-party trackers into an MTR collar and label system, so farmers see one brand and herders can read an animal's ID from the field.</p>
+  <div class="cards3" style="margin-top:22px">
+   <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Collar and housing</h3><svg viewBox="0 0 260 220" width="100%" role="img" aria-label="Collar concept"><ellipse cx="130" cy="110" rx="100" ry="86" fill="none" stroke="#C08A2C" stroke-width="22"/><ellipse cx="130" cy="110" rx="100" ry="86" fill="none" stroke="#9E7424" stroke-width="2" stroke-dasharray="6 6"/><rect x="88" y="168" width="84" height="46" rx="10" fill="#2B1D14"/><rect x="96" y="176" width="68" height="30" rx="6" fill="#9A4426"/><text x="130" y="196" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" letter-spacing="1.5">MTR</text><rect x="104" y="20" width="52" height="22" rx="4" fill="#3F6B4F"/><text x="130" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">COUNTERWEIGHT</text></svg>
+    <p class="muted" style="font-size:14px;margin:6px 0 0">The tracker sits at the bottom of the neck in a sealed terracotta pod, with a counterweight on top keeping the GPS antenna facing the sky. The strap colour shows the herd.</p></div>
+   <div class="card"><h3 style="font-size:18px;margin-bottom:8px">ID label</h3><svg viewBox="0 0 260 150" width="100%" role="img" aria-label="Label concept"><rect x="10" y="10" width="240" height="130" rx="12" fill="#FFFDF8" stroke="#E8DCC8" stroke-width="2"/><rect x="10" y="10" width="240" height="30" rx="12" fill="#9A4426"/><rect x="10" y="28" width="240" height="12" fill="#9A4426"/><text x="24" y="31" font-size="13" font-weight="800" fill="#fff" letter-spacing="1.5">MTR</text><text x="236" y="31" text-anchor="end" font-size="10" fill="#fff">Track. Protect. Grow.</text><text x="24" y="76" font-size="26" font-weight="700" font-family="Georgia,serif" fill="#2B1D14">MTR-000001</text><text x="24" y="98" font-size="11" fill="#6B5A4B">Report found animal: +267 7X XXX XXX</text><text x="24" y="118" font-size="11" fill="#6B5A4B">Property of the registered farm</text><g transform="translate(186 56)">${Array.from({length:49},(_,i)=>((i*7+i%3*5+(i>>2))%3)?`<rect x="${(i%7)*7}" y="${Math.floor(i/7)*7}" width="7" height="7" fill="#2B1D14"/>`:"").join("")}</g></svg>
+    <p class="muted" style="font-size:14px;margin:6px 0 0">Laser-etched device ID that matches the app (MTR-000001), a placeholder number for reporting a found animal, and a QR code linking to that animal's page for signed-in farm members.</p></div>
+   <div class="card"><h3 style="font-size:18px;margin-bottom:8px">Packaging</h3><svg viewBox="0 0 260 180" width="100%" role="img" aria-label="Box concept"><path d="M40 60 L130 30 L220 60 L130 90Z" fill="#C08A2C"/><path d="M40 60 L130 90 L130 170 L40 140Z" fill="#9A4426"/><path d="M220 60 L130 90 L130 170 L220 140Z" fill="#7E361D"/><text x="85" y="122" font-size="16" font-weight="800" fill="#fff" transform="skewY(18) translate(0 -30)">MTR</text><text x="140" y="128" font-size="10" fill="#F5EBDD" transform="skewY(-18) translate(0 48)">1 × collar tracker</text></svg>
+    <p class="muted" style="font-size:14px;margin:6px 0 0">A plain, recyclable kraft box with an MTR band. Inside: the collar, the tracker in its pod, a fitting guide in English and Setswana, and a sticker with the device ID and pairing code.</p></div></div>
+  <h2 style="font-size:24px;margin:30px 0 10px">Device naming</h2><div class="split"><div class="card"><dl class="dl"><dt>Device ID</dt><dd><code>MTR-000001</code> — printed on the label, used in the app</dd><dt>Animal ID</dt><dd><code>COW-001</code>, <code>GOT-010</code> — species prefix plus number, set by the farmer</dd><dt>Herd colour</dt><dd>Strap colour matches the herd's colour in the app</dd><dt>Manufacturer serial</dt><dd>IMEI kept in the device registry, partly hidden in the app</dd></dl></div>
+  <div class="card"><div class="row wrap" style="gap:8px">${sw.map(([n,c])=>`<div style="text-align:center;font-size:12px"><div style="width:64px;height:64px;border-radius:10px;background:${c};border:1px solid #E8DCC8"></div>${n}<br><code>${c}</code></div>`).join("")}</div><p class="muted" style="font-size:13px;margin:10px 0 0">Palette C · Earth &amp; Heritage. Logo mark is still a placeholder pending final design.</p></div></div></div></div>`;
+}
+
+/* ======================= Render & events ======================= */
+function render(){
+  document.querySelectorAll("[data-mode]").forEach(b=>b.closest(".review")&&b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+  document.querySelectorAll(".review [data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===S.view));
+  document.getElementById("frame").className="frame "+S.view;
+  const html={app:appView,site:siteView,p2:p2View,identity:identityView}[S.mode]();
+  const fq=document.activeElement&&document.activeElement.hasAttribute("data-q");
+  const scrollEl=document.querySelector(".frame > .app .content")||document.querySelector(".frame > .app");
+  const keep=S._keepScroll?scrollEl&&scrollEl.scrollTop:0;
+  const t=document.createElement("div"); t.innerHTML=html;
+  document.querySelector(".frame > .app").replaceWith(t.firstElementChild);
+  if(S._keepScroll){const el=document.querySelector(".frame > .app .content")||document.querySelector(".frame > .app"); if(el) el.scrollTop=keep;}
+  S._keepScroll=false;
+  if(fq){const q=document.querySelector(".frame > .app [data-q]");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
+}
+const keep = () => { S._keepScroll = true; };
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a,[data-animal],[data-close-bg],svg[data-drawsurface]"); if(!t) return;
+  if(t.matches("svg[data-drawsurface]") && S.drawing){ const pt=t.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(t.getScreenCTM().inverse()); S.drawing.pts.push([Math.round(p.x),Math.round(p.y)]); render(); return; }
+  if(t.dataset.closeBg && e.target===t){ S.modal=null; render(); return; }
+  const d=t.dataset; if(t.tagName==="A"||Object.keys(d).length) e.preventDefault();
+  if(t.tagName==="BUTTON" && t.type==="submit" && t.closest("form")) return; // let the submit handler run
+  if(d.mode){ S.mode=d.mode; S.modal=null; render(); document.querySelector(".frame").scrollIntoView({block:"start"}); return; }
+  if(d.view){ S.view=d.view; render(); return; }
+  if(d.go){ S.screen=d.go; S.drawing=null; render(); return; }
+  if(d.animal){
+    S.animal=d.animal;
+    const selectOnly = !d.open && (d.stay || (t.closest(".marker") && (S.screen==="map" || S.screen==="geofences")));
+    if(!selectOnly) S.screen="profile";
+    render(); return;
+  }
+  if(d.ack){ ALERTS.find(a=>a.id==d.ack).ack=true; keep(); toast("Alert acknowledged"); return; }
+  if(d.ackall){ ALERTS.forEach(a=>a.ack=true); toast("All alerts acknowledged"); return; }
+  if(d.af){ S.alertFilter=d.af; render(); return; }
+  if(d.modal){ S.modal={type:d.modal}; render(); return; }
+  if(d.edit){ S.modal={type:"animal",edit:d.edit}; render(); return; }
+  if(d.close){ S.modal=null; render(); return; }
+  if(d.clear){ S.q=""; S.herd="all"; render(); return; }
+  if(d.archive){ A=A.filter(a=>a.id!==d.archive); S.modal=null; S.screen="animals"; toast(`${d.archive} archived`); return; }
+  if(d.delfence){ FENCES=FENCES.filter(f=>f.id!=d.delfence); toast("Boundary deleted"); return; }
+  if(d.authView){ S.authView=d.authView; render(); return; }
+  if(d.jump){ const el=document.getElementById("s-"+d.jump); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  const act=d.act;
+  if(act==="sat"){ S.sat=!S.sat; render(); }
+  else if(act==="start-draw"){ S.drawing={pts:[]}; render(); }
+  else if(act==="cancel-draw"){ S.drawing=null; render(); }
+  else if(act==="finish-draw"){ const n=prompt2(); FENCES.push({id:Date.now(),name:n,type:"Polygon",pts:S.drawing.pts,herd:null,entry:false,exit:true,color:"var(--accent)"}); S.drawing=null; toast(`“${n}” saved with exit alerts on`); }
+  else if(act==="report"){ const type=document.getElementById("rtype").value; S.report=buildReport(type); render(); }
+  else if(act==="copy-report"){ const r=S.report; copy([r.head.join(","),...r.rows.map(x=>x.map(c=>String(c).replace(/<[^>]+>/g,"")).join(","))].join("\n")); }
+  else if(act==="copy-csv"){ copy(document.getElementById("csvout").value); }
+  else if(act==="signout"){ S.authed=false; S.authView="login"; render(); }
+  else if(act==="register-cta"){ S.mode="app"; S.authed=false; S.authView="register"; render(); }
+  else if(act==="decode"){ S.hex=document.getElementById("hexin").value; try{ S.decoded=decodeCodec8(S.hex); S.decodeErr=""; }catch(err){ S.decoded=null; S.decodeErr=err.message; } keep(); render(); }
+  else if(act==="sample"){ S.hex=SAMPLE_HEX; S.decoded=null; S.decodeErr=""; keep(); render(); }
+  else if(act==="botswana"){ S.hex=encodeSample(); try{S.decoded=decodeCodec8(S.hex);S.decodeErr="";}catch(err){S.decodeErr=err.message;} keep(); render(); }
+});
+let fenceN=1; const prompt2=()=>`New boundary ${fenceN++}`;
+function copy(txt){ try{ navigator.clipboard.writeText(txt).then(()=>toast("Copied to clipboard"),()=>toast("Copy blocked — select the text and copy manually")); }catch{ toast("Copy blocked — select the text and copy manually"); } }
+function buildReport(type){
+  const at=new Date().toLocaleString("en-GB");
+  if(type==="Device health") return {title:type,at,head:["Device","Animal","Battery %","GSM %","Last contact","Status"],rows:A.filter(a=>a.dev).map(a=>[a.dev,a.id,a.bat??"n/a",a.gsm??"n/a",ago(a.commMin),stateOf(a)])};
+  if(type==="Alert history") return {title:type,at,head:["Time","Animal","Type","Severity","Acknowledged"],rows:ALERTS.map(a=>[a.t,a.a,a.type,a.sev,a.ack?"Yes":"No"])};
+  return {title:type,at,head:["Herd","Animals","Live","Delayed","Stale","Unknown","Low battery"],rows:HERDS.map((h,i)=>{const m=A.filter(a=>a.herd===i),c={LIVE:0,DELAYED:0,STALE:0,UNKNOWN:0};m.forEach(a=>c[stateOf(a)]++);return [h,m.length,c.LIVE,c.DELAYED,c.STALE,c.UNKNOWN,m.filter(a=>a.bat!=null&&a.bat<20).length];})};
+}
+function encodeSample(){ // build a Codec 8 packet for a simulated fix near Gaborone with battery 85% and GSM level 4
+  const ts=BigInt(Date.now()), lat=Math.round(-24.6544*1e7), lon=Math.round(25.9010*1e7);
+  const rec=[...u(ts,8),0,...u(lon>>>0,4),...u(lat>>>0,4),...u(1010,2),...u(90,2),9,...u(2,2),0,3, 2,21,4,113,85, 1,67,...u(7120,2), 0, 0];
+  const data=[8,1,...rec,1]; const crc=crc16(new Uint8Array(data));
+  return [...u(0,4),...u(data.length,4),...data,...u(crc,4)].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+  function u(v,n){ v=BigInt(v); const o=[]; for(let i=n-1;i>=0;i--) o.push(Number((v>>BigInt(8*i))&0xFFn)); return o; }
+}
+document.addEventListener("submit",e=>{
+  e.preventDefault(); const f=e.target, fd=Object.fromEntries(new FormData(f));
+  if(f.dataset.auth!==undefined){ S.authed=true; S.screen="dashboard"; toast(S.authView==="recover"?"Reset link sent (simulated)":S.authView==="register"?"Account created — verify your email (simulated)":"Signed in"); return; }
+  const k=f.dataset.form;
+  if(k==="animal"){ const ex=byId(fd.id); const rec={...(ex||{x:null,y:null,bat:null,gsm:null,spd:null,gpsMin:null,commMin:null,hist:false,dev:""}),id:fd.id,name:fd.name,sp:fd.sp,breed:fd.breed,sex:fd.sex,dob:fd.dob,col:fd.col,herd:+fd.herd};
+    if(ex&&S.modal.edit) A=A.map(a=>a.id===fd.id?rec:a); else if(ex){ toast(`${fd.id} already exists`); return; } else A.push(rec);
+    S.modal=null; S.animal=fd.id; toast(ex?"Changes saved":`${fd.name} registered`); return; }
+  if(k==="transfer"){ byId(S.animal).herd=+fd.herd; S.modal=null; toast(`Moved to ${HERDS[+fd.herd]}`); return; }
+  if(k==="device"){ const a=byId(S.animal); a.dev=fd.dev; if(a.x==null){a.x=480;a.y=260;a.gpsMin=null;a.commMin=null;} S.modal=null; toast(`${fd.dev} assigned. Waiting for the first fix.`); return; }
+  if(k==="newdevice"){ const id="MTR-"+String(DEVICES.length+2).padStart(6,"0"); DEVICES.push({id,mfr:fd.mfr,model:fd.model,imei:fd.imei,fw:"—",animal:"",sim:true}); S.modal=S.modal&&byId(S.animal)&&S.screen==="profile"?{type:"device"}:null; toast(`${id} registered`); return; }
+  if(k==="import"){ const lines=(fd.csv||"").split(/\n/).map(l=>l.trim()).filter(Boolean); let n=0,bad=0; for(const l of lines){ const c=l.split(",").map(s=>s.trim()); if(c.length<8||!/^[A-Z]{3}-\d{3,}$/.test(c[0])||byId(c[0])){bad++;continue;} const h=HERDS.indexOf(c[7]); A.push({id:c[0],name:c[1],sp:c[2],breed:c[3],sex:c[4],dob:c[5],col:c[6],herd:h<0?0:h,dev:"",x:null,y:null,bat:null,gsm:null,spd:null,gpsMin:null,commMin:null,hist:false}); n++; } S.modal=null; toast(`${n} imported${bad?`, ${bad} skipped (invalid or duplicate)`:""}`); return; }
+  if(k==="enquiry"){ S.sent=fd.n; keep(); render(); return; }
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.hasAttribute("data-q")){ S.q=t.value; render(); }
+  if(t.hasAttribute("data-thr")){ S.thr=+t.value; keep(); render(); const r=document.querySelector("[data-thr]"); if(r) r.focus(); }
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.hasAttribute("data-herd")){ S.herd=t.value; render(); }
+  if(t.dataset.fence){ const f=FENCES.find(x=>x.id==t.dataset.fence); f[t.dataset.k]=t.checked; keep(); toast(`${t.dataset.k==="entry"?"Entry":"Exit"} alert ${t.checked?"on":"off"} for ${f.name}`); }
+  if(t.dataset.notif){ S.notif[t.dataset.notif]=t.checked; keep(); render(); }
+  if(t.hasAttribute("data-p2filter")){ S.p2filter=t.checked; keep(); render(); }
+  if(t.dataset.check!=null){ S.checks[t.dataset.check]=t.checked; keep(); render(); }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.modal){ S.modal=null; render(); } if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("marker")){ S.animal=e.target.dataset.animal; S.screen="profile"; render(); } });
+render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "@mtr/ingest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MTR telemetry ingestion and device adapters",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "start": "node src/server.ts"
+  }
+}

@@ -1,6 +1,6 @@
 # Phase 1 report — Product design and visual approval
 
-*Status: in review · 2 December 2026*
+*Status: approved 2 December 2026 — Concept 3 (Herd Ledger) with Palette C (Earth & Heritage). The marketing website mockup and hardware identity concept are in `prototype/index.html`.*
 
 ## Completed work
 
