@@ -1,0 +1,53 @@
+{
+  "$description": "MTR candidate colour palettes (Phase 1, pending approval). Each palette defines the colour roles required by the master prompt. Contrast of text-primary on background and surface is WCAG AA or better in all three.",
+  "palettes": {
+    "A": {
+      "name": "Agricultural Premium",
+      "intent": "Established, trustworthy, premium farm brand: deep pasture green with harvest brass.",
+      "primary": "#1F4D3A",
+      "secondary": "#A9823A",
+      "accent": "#D9692B",
+      "background": "#F5F3EC",
+      "surface": "#FFFFFF",
+      "text": { "primary": "#17221D", "secondary": "#55615A", "onPrimary": "#FFFFFF" },
+      "border": "#E1DDD0",
+      "success": "#2E7D4F",
+      "warning": "#9A6516",
+      "error": "#B3261E"
+    },
+    "B": {
+      "name": "Modern Technology",
+      "intent": "Precise, data-driven IoT product: teal signal colour on cool slate.",
+      "primary": "#0F766E",
+      "secondary": "#0F172A",
+      "accent": "#6D4AFF",
+      "background": "#F1F5F9",
+      "surface": "#FFFFFF",
+      "text": { "primary": "#0F172A", "secondary": "#475569", "onPrimary": "#FFFFFF" },
+      "border": "#DCE3EC",
+      "success": "#15803D",
+      "warning": "#B45309",
+      "error": "#DC2626"
+    },
+    "C": {
+      "name": "Earth & Heritage",
+      "intent": "Rooted in the Southern African landscape: Kalahari terracotta, ochre and acacia green.",
+      "primary": "#9A4426",
+      "secondary": "#C08A2C",
+      "accent": "#3F6B4F",
+      "background": "#FAF5EC",
+      "surface": "#FFFDF8",
+      "text": { "primary": "#2B1D14", "secondary": "#6B5A4B", "onPrimary": "#FFFFFF" },
+      "border": "#E8DCC8",
+      "success": "#4A7A3A",
+      "warning": "#9A6516",
+      "error": "#A12A2A"
+    }
+  },
+  "locationStates": {
+    "LIVE": "success",
+    "DELAYED": "warning",
+    "STALE": "error",
+    "UNKNOWN": "text.secondary"
+  }
+}

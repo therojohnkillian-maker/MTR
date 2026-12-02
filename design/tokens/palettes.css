@@ -1,0 +1,56 @@
+/* MTR candidate palettes — Phase 1, pending approval.
+   Apply with <html data-palette="A|B|C">. Source of truth: palettes.json */
+
+:root,
+[data-palette="A"] {
+  --mtr-primary: #1F4D3A;
+  --mtr-secondary: #A9823A;
+  --mtr-accent: #D9692B;
+  --mtr-bg: #F5F3EC;
+  --mtr-surface: #FFFFFF;
+  --mtr-text: #17221D;
+  --mtr-text-2: #55615A;
+  --mtr-on-primary: #FFFFFF;
+  --mtr-border: #E1DDD0;
+  --mtr-success: #2E7D4F;
+  --mtr-warning: #9A6516;
+  --mtr-error: #B3261E;
+}
+
+[data-palette="B"] {
+  --mtr-primary: #0F766E;
+  --mtr-secondary: #0F172A;
+  --mtr-accent: #6D4AFF;
+  --mtr-bg: #F1F5F9;
+  --mtr-surface: #FFFFFF;
+  --mtr-text: #0F172A;
+  --mtr-text-2: #475569;
+  --mtr-on-primary: #FFFFFF;
+  --mtr-border: #DCE3EC;
+  --mtr-success: #15803D;
+  --mtr-warning: #B45309;
+  --mtr-error: #DC2626;
+}
+
+[data-palette="C"] {
+  --mtr-primary: #9A4426;
+  --mtr-secondary: #C08A2C;
+  --mtr-accent: #3F6B4F;
+  --mtr-bg: #FAF5EC;
+  --mtr-surface: #FFFDF8;
+  --mtr-text: #2B1D14;
+  --mtr-text-2: #6B5A4B;
+  --mtr-on-primary: #FFFFFF;
+  --mtr-border: #E8DCC8;
+  --mtr-success: #4A7A3A;
+  --mtr-warning: #9A6516;
+  --mtr-error: #A12A2A;
+}
+
+/* Location state tokens (shared across palettes) */
+:root {
+  --mtr-state-live: var(--mtr-success);
+  --mtr-state-delayed: var(--mtr-warning);
+  --mtr-state-stale: var(--mtr-error);
+  --mtr-state-unknown: var(--mtr-text-2);
+}

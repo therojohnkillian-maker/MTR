@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTR — Phase 1 design concepts</title>
+<style>
+/* ---------- Palettes (mirror of design/tokens/palettes.css) ---------- */
+[data-palette="A"]{--primary:#1F4D3A;--secondary:#A9823A;--accent:#D9692B;--bg:#F5F3EC;--surface:#FFFFFF;--text:#17221D;--text-2:#55615A;--on-primary:#FFFFFF;--border:#E1DDD0;--success:#2E7D4F;--warning:#9A6516;--error:#B3261E}
+[data-palette="B"]{--primary:#0F766E;--secondary:#0F172A;--accent:#6D4AFF;--bg:#F1F5F9;--surface:#FFFFFF;--text:#0F172A;--text-2:#475569;--on-primary:#FFFFFF;--border:#DCE3EC;--success:#15803D;--warning:#B45309;--error:#DC2626}
+[data-palette="C"]{--primary:#9A4426;--secondary:#C08A2C;--accent:#3F6B4F;--bg:#FAF5EC;--surface:#FFFDF8;--text:#2B1D14;--text-2:#6B5A4B;--on-primary:#FFFFFF;--border:#E8DCC8;--success:#4A7A3A;--warning:#9A6516;--error:#A12A2A}
+:root{--live:var(--success);--delayed:var(--warning);--stale:var(--error);--unknown:var(--text-2);--r:10px}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E9E7E2;color:#1d1d1d}
+button{font:inherit;cursor:pointer}
+
+/* ---------- Review toolbar (not part of the product) ---------- */
+.review{position:sticky;top:0;z-index:50;background:#1d1d1d;color:#fff;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;font-size:13px}
+.review strong{font-size:14px}
+.review .grp{display:flex;gap:4px;align-items:center}
+.review .grp span{opacity:.7;margin-right:4px}
+.review button{background:#333;color:#fff;border:1px solid #444;border-radius:6px;padding:5px 10px}
+.review button[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}
+.review .note{opacity:.65;margin-left:auto}
+.palette-card{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;background:#F7F6F3;border-bottom:1px solid #ddd;font-size:12px;align-items:center}
+.palette-card .sw{display:flex;align-items:center;gap:5px;padding:3px 8px 3px 3px;background:#fff;border:1px solid #e3e3e3;border-radius:20px}
+.palette-card .sw i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.08)}
+.palette-card b{margin-right:8px}
+
+.stage{padding:20px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1360px;transition:max-width .25s}
+.frame.mobile{max-width:390px}
+.frame.mobile .app{height:780px;border-radius:28px;border:8px solid #111}
+
+/* ---------- App base (container-query responsive) ---------- */
+.app{container-type:inline-size;background:var(--bg);color:var(--text);border-radius:14px;overflow:hidden;height:820px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.12);position:relative}
+.app h1,.app h2,.app h3{margin:0;line-height:1.2}
+.muted{color:var(--text-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.btn{border:0;border-radius:8px;padding:8px 14px;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:14px}
+.btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--border)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-LIVE{color:var(--live);background:color-mix(in srgb,var(--live) 12%,transparent)}
+.s-DELAYED{color:var(--delayed);background:color-mix(in srgb,var(--delayed) 14%,transparent)}
+.s-STALE{color:var(--stale);background:color-mix(in srgb,var(--stale) 12%,transparent)}
+.s-UNKNOWN{color:var(--unknown);background:color-mix(in srgb,var(--unknown) 12%,transparent)}
+.sev{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:4px}
+.sev-high{background:var(--error);color:#fff}.sev-medium{background:var(--warning);color:#fff}.sev-low{background:color-mix(in srgb,var(--text-2) 18%,transparent);color:var(--text)}
+.kpi{display:flex;flex-direction:column;gap:4px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.kpi .l{font-size:12px;color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--text-2);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--text-2) 18%,transparent);overflow:hidden;width:60px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%}
+.scroll{overflow:auto;flex:1;min-height:0}
+.grid{display:grid;gap:14px}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.sim{font-size:11px;padding:2px 8px;border-radius:4px;border:1px dashed var(--text-2);color:var(--text-2)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em}
+.logo svg{flex:none}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2)}
+.field input,.field select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.alert-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.alert-item:last-child{border-bottom:0}
+.alert-item.acked{opacity:.55}
+.alert-ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:16px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.dl dt{color:var(--text-2)}.dl dd{margin:0;font-weight:500}
+
+/* Map */
+.map{position:relative;overflow:hidden;background:#E4EAD9;border-radius:var(--r)}
+.map svg{display:block;width:100%;height:100%}
+.map .mapctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.map .mapctl button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.map .legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;gap:10px;font-size:11px;flex-wrap:wrap}
+.map .legend span{display:flex;align-items:center;gap:4px}
+.map .legend i{width:9px;height:9px;border-radius:50%}
+.map .provider{position:absolute;left:10px;top:10px;font-size:10px;background:rgba(255,255,255,.8);padding:2px 6px;border-radius:4px;color:#333}
+.marker{cursor:pointer}
+.marker:hover circle.dot{stroke-width:4}
+
+/* ---------- Concept 1: Field Console (sidebar + cards) ---------- */
+.c1{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.c1 .shell{display:flex;flex:1;min-height:0}
+.c1 nav.side{width:220px;background:var(--primary);color:var(--on-primary);padding:18px 12px;display:flex;flex-direction:column;gap:4px;flex:none}
+.c1 nav.side .logo{padding:0 8px 18px;font-size:18px}
+.c1 nav.side button{background:transparent;color:inherit;border:0;text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;opacity:.85;display:flex;gap:10px;align-items:center}
+.c1 nav.side button.on{background:rgba(255,255,255,.14);opacity:1;font-weight:600}
+.c1 nav.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:8px}
+.c1 main{flex:1;display:flex;flex-direction:column;min-width:0}
+.c1 header.top{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;background:var(--surface);border-bottom:1px solid var(--border);gap:10px}
+.c1 .content{padding:20px 22px;overflow:auto;flex:1}
+.c1 .kpis{grid-template-columns:repeat(4,1fr)}
+.c1 .dash{grid-template-columns:2fr 1fr}
+.c1 nav.tabs{display:none}
+.c1 .mapdash{height:100%;grid-template-rows:minmax(420px,1fr)}
+@container (max-width:720px){
+  .c1 nav.side{display:none}
+  .c1 nav.tabs{display:flex;justify-content:space-around;background:var(--surface);border-top:1px solid var(--border);padding:6px 0 10px}
+  .c1 nav.tabs button{background:none;border:0;color:var(--text-2);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px}
+  .c1 nav.tabs button.on{color:var(--primary);font-weight:700}
+  .c1 .kpis{grid-template-columns:repeat(2,1fr)}
+  .c1 .dash{grid-template-columns:1fr}
+  .c1 .mapdash{height:auto;grid-template-rows:360px auto}
+  .c1 .content{padding:14px}
+  .c1 header.top{padding:12px 14px}
+}
+
+/* ---------- Concept 2: Map First (full-bleed map, floating panels, bottom sheet) ---------- */
+.c2{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif}
+.c2 .stagefull{position:relative;flex:1;min-height:0}
+.c2 .stagefull>.map{position:absolute;inset:0;border-radius:0}
+.c2 .topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:3;pointer-events:none}
+.c2 .topbar>*{pointer-events:auto}
+.c2 .pill{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.1);display:flex;align-items:center;gap:8px}
+.c2 .search{flex:1;max-width:360px;color:var(--text-2);font-size:14px}
+.c2 .navpills{display:flex;gap:4px;background:var(--surface);border-radius:999px;padding:4px;border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.c2 .navpills button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text-2);font-weight:600}
+.c2 .navpills button.on{background:var(--primary);color:var(--on-primary)}
+.c2 .panel{position:absolute;z-index:4;top:68px;left:12px;bottom:12px;width:380px;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;overflow:hidden}
+.c2 .panel .ph{padding:16px 18px 10px}
+.c2 .panel .pb{padding:0 18px 18px;overflow:auto;flex:1}
+.c2 .kpis{grid-template-columns:repeat(2,1fr);gap:10px}
+.c2 .kpis .card{border-radius:14px;padding:12px}
+.c2 .handle{display:none}
+.c2 .map .provider{top:auto;left:auto;right:10px;bottom:10px}
+.c2 .topbar{z-index:6}
+.c2 .mapctl{top:70px !important}
+.c2 .fullpage{position:absolute;inset:0;z-index:5;background:var(--bg);top:64px;overflow:auto;padding:18px}
+@container (max-width:720px){
+  .c2 .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58%;border-radius:22px 22px 0 0}
+  .c2 .handle{display:block;width:40px;height:5px;border-radius:3px;background:var(--border);margin:8px auto 0}
+  .c2 .search{max-width:none}
+  .c2 .topbar{flex-wrap:wrap}
+  .c2 .navpills{order:3;width:100%;justify-content:space-between}
+  .c2 .navpills button{padding:6px 8px;font-size:12px}
+  .c2 .fullpage{top:160px;padding:12px}
+  .c2 .mapctl{top:165px !important}
+}
+
+/* ---------- Concept 3: Herd Ledger (top nav, dense data, editorial) ---------- */
+.c3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.c3 h1,.c3 h2,.c3 .serif{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-weight:700}
+.c3 header.top{background:var(--surface);border-bottom:3px solid var(--primary);padding:0 24px;display:flex;align-items:center;gap:24px;height:60px;flex:none}
+.c3 header.top .logo{color:var(--primary);font-size:20px}
+.c3 header.top nav{display:flex;gap:2px;height:100%}
+.c3 header.top nav button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-3px;padding:0 14px;color:var(--text-2);font-weight:600;font-size:14px}
+.c3 header.top nav button.on{color:var(--primary);border-bottom-color:var(--accent)}
+.c3 .farmsel{margin-left:auto;font-size:13px}
+.c3 .content{padding:22px 24px;overflow:auto;flex:1}
+.c3 .strip{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+.c3 .strip .kpi{padding:14px 16px;border-right:1px solid var(--border)}
+.c3 .strip .kpi:last-child{border-right:0}
+.c3 .strip .kpi .v{font-family:Georgia,serif}
+.c3 .cols{grid-template-columns:1.5fr 1fr}
+.c3 .herdbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.c3 .mobnav{display:none}
+.c3 .mapcols{grid-template-columns:1fr 320px;min-height:540px}
+@container (max-width:720px){
+  .c3 header.top nav{display:none}
+  .c3 header.top{padding:0 14px}
+  .c3 .mobnav{display:flex;overflow-x:auto;gap:6px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex:none}
+  .c3 .mobnav button{border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;color:var(--text)}
+  .c3 .mobnav button.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  .c3 .strip{grid-template-columns:repeat(3,1fr)}
+  .c3 .strip .kpi:nth-child(3){border-right:0}
+  .c3 .strip .kpi:nth-child(-n+3){border-bottom:1px solid var(--border)}
+  .c3 .cols{grid-template-columns:1fr}
+  .c3 .mapcols{grid-template-columns:1fr;grid-template-rows:380px auto;min-height:0}
+  .c3 .content{padding:14px}
+}
+
+/* Shared responsive helpers */
+.hide-m{}
+.cards-m{display:none}
+@container (max-width:720px){
+  .hide-m{display:none !important}
+  .cards-m{display:grid;gap:10px}
+  .table-d{display:none}
+  .profile-grid{grid-template-columns:1fr !important}
+}
+.profile-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+.animal-card{display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--on-primary);flex:none;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <strong>MTR · Phase 1 design review</strong>
+  <div class="grp"><span>Concept</span>
+    <button data-concept="1">1 · Field Console</button>
+    <button data-concept="2">2 · Map First</button>
+    <button data-concept="3">3 · Herd Ledger</button>
+  </div>
+  <div class="grp"><span>Palette</span>
+    <button data-pal="A">A · Agricultural Premium</button>
+    <button data-pal="B">B · Modern Technology</button>
+    <button data-pal="C">C · Earth &amp; Heritage</button>
+  </div>
+  <div class="grp"><span>View</span>
+    <button data-view="desktop">Desktop</button>
+    <button data-view="mobile">Mobile</button>
+  </div>
+  <div class="note">Sample data only · not connected to any device</div>
+</div>
+<div class="palette-card" id="palcard"></div>
+
+<div class="stage"><div class="frame" id="frame"><div class="app" id="app"></div></div></div>
+
+<script>
+/* ======================= Sample data (SIMULATED, design review only) ======================= */
+const PALETTES = {
+  A:{name:"Agricultural Premium",primary:"#1F4D3A",secondary:"#A9823A",accent:"#D9692B",background:"#F5F3EC",surface:"#FFFFFF",text:"#17221D","text 2":"#55615A",success:"#2E7D4F",warning:"#9A6516",error:"#B3261E"},
+  B:{name:"Modern Technology",primary:"#0F766E",secondary:"#0F172A",accent:"#6D4AFF",background:"#F1F5F9",surface:"#FFFFFF",text:"#0F172A","text 2":"#475569",success:"#15803D",warning:"#B45309",error:"#DC2626"},
+  C:{name:"Earth & Heritage",primary:"#9A4426",secondary:"#C08A2C",accent:"#3F6B4F",background:"#FAF5EC",surface:"#FFFDF8",text:"#2B1D14","text 2":"#6B5A4B",success:"#4A7A3A",warning:"#9A6516",error:"#A12A2A"}
+};
+const HERDS = ["North Paddock","River Camp","Weaners"];
+const A = [
+ {id:"COW-001",name:"Naledi",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2021-09-14",col:"Red",herd:0,dev:"MTR-000001",st:"LIVE",x:330,y:250,bat:86,gsm:72,acc:4.8,spd:0.6,gps:"2 min ago",comm:"2 min ago"},
+ {id:"COW-002",name:"Kgosi",sp:"Cattle",breed:"Brahman",sex:"M",dob:"2019-03-02",col:"Grey",herd:0,dev:"MTR-000002",st:"LIVE",x:385,y:300,bat:64,gsm:58,acc:6.1,spd:1.2,gps:"4 min ago",comm:"4 min ago"},
+ {id:"COW-003",name:"Mpho",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2022-01-21",col:"Yellow",herd:0,dev:"MTR-000003",st:"LIVE",x:290,y:330,bat:91,gsm:80,acc:3.9,spd:0.0,gps:"1 min ago",comm:"1 min ago"},
+ {id:"COW-004",name:"Lesedi",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2020-11-05",col:"Black",herd:0,dev:"MTR-000004",st:"DELAYED",x:445,y:215,bat:42,gsm:21,acc:7.5,spd:0.3,gps:"3 h ago",comm:"6 min ago"},
+ {id:"COW-005",name:"Tau",sp:"Cattle",breed:"Bonsmara",sex:"M",dob:"2018-07-30",col:"Red",herd:1,dev:"MTR-000005",st:"LIVE",x:655,y:420,bat:77,gsm:66,acc:5.2,spd:2.4,gps:"3 min ago",comm:"3 min ago"},
+ {id:"COW-006",name:"Dineo",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2021-04-18",col:"Brown",herd:1,dev:"MTR-000006",st:"STALE",x:845,y:540,bat:12,gsm:null,acc:null,spd:null,gps:"19 h ago",comm:"19 h ago"},
+ {id:"COW-007",name:"Neo",sp:"Cattle",breed:"Brahman",sex:"F",dob:"2022-06-09",col:"White",herd:1,dev:"MTR-000007",st:"LIVE",x:700,y:455,bat:58,gsm:61,acc:4.4,spd:0.9,gps:"5 min ago",comm:"5 min ago"},
+ {id:"COW-008",name:"Kagiso",sp:"Cattle",breed:"Tswana",sex:"M",dob:"2023-02-11",col:"Red",herd:2,dev:"MTR-000008",st:"LIVE",x:540,y:150,bat:95,gsm:70,acc:5.0,spd:0.4,gps:"2 min ago",comm:"2 min ago"},
+ {id:"COW-009",name:"Boitumelo",sp:"Cattle",breed:"Bonsmara",sex:"F",dob:"2023-03-27",col:"Red",herd:2,dev:"MTR-000009",st:"LIVE",x:575,y:175,bat:81,gsm:69,acc:4.1,spd:0.2,gps:"2 min ago",comm:"2 min ago"},
+ {id:"GOT-010",name:"Pula",sp:"Goat",breed:"Boer",sex:"F",dob:"2023-08-02",col:"White/Brown",herd:2,dev:"MTR-000010",st:"DELAYED",x:610,y:120,bat:33,gsm:18,acc:9.8,spd:0.0,gps:"1 h ago",comm:"8 min ago"},
+ {id:"COW-011",name:"Thato",sp:"Cattle",breed:"Tuli",sex:"F",dob:"2020-05-16",col:"Yellow",herd:1,dev:"—",st:"UNKNOWN",x:null,y:null,bat:null,gsm:null,acc:null,spd:null,gps:"—",comm:"—"},
+ {id:"COW-012",name:"Lorato",sp:"Cattle",breed:"Tswana",sex:"F",dob:"2021-12-01",col:"Black",herd:0,dev:"MTR-000012",st:"LIVE",x:350,y:205,bat:18,gsm:55,acc:5.6,spd:0.7,gps:"6 min ago",comm:"6 min ago"}
+];
+let ALERTS = [
+ {id:1,type:"Geofence exit",sev:"high",a:"COW-006",t:"Today 05:42",loc:"-24.6712, 25.9381",d:"Left “River Camp” boundary (outside by ~180 m, beyond GPS accuracy margin).",ack:false,ico:"⬡"},
+ {id:2,type:"Device offline",sev:"high",a:"COW-006",t:"Today 06:10",loc:"Last known: -24.6712, 25.9381",d:"No communication for 19 h. Battery was 12% at last report.",ack:false,ico:"⦸"},
+ {id:3,type:"Low battery",sev:"medium",a:"COW-012",t:"Today 09:15",loc:"-24.6544, 25.9010",d:"Battery at 18%. Plan replacement or recharge.",ack:false,ico:"▮"},
+ {id:4,type:"Communication restored",sev:"low",a:"COW-004",t:"Today 10:24",loc:"-24.6501, 25.9177",d:"Uploaded 36 stored positions recorded during a 3 h coverage gap. Shown as DELAYED.",ack:false,ico:"↻"},
+ {id:5,type:"Unexpected movement",sev:"medium",a:"COW-005",t:"Today 02:31",loc:"-24.6633, 25.9302",d:"Moved 2.1 km between 01:00 and 02:30 — unusual for night hours.",ack:true,ico:"⇢"},
+ {id:6,type:"Tracking interruption",sev:"low",a:"GOT-010",t:"Today 08:50",loc:"-24.6470, 25.9255",d:"Weak GSM signal; stored records uploaded with 1 h delay.",ack:true,ico:"⋯"}
+];
+const TRAIL = {"COW-001":[[250,200],[268,214],[290,222],[300,238],[318,244],[330,250]],
+               "COW-006":[[700,470],[740,490],[780,505],[812,522],[845,540]]};
+const stateDesc = {LIVE:"Telemetry within 15 min freshness threshold",DELAYED:"Stored record uploaded after a GSM gap — not a live position",STALE:"No communication beyond threshold",UNKNOWN:"No valid location available"};
+const herdColor = i => ["var(--primary)","var(--secondary)","var(--accent)"][i];
+const byId = id => A.find(a=>a.id===id);
+const counts = () => { const c={LIVE:0,DELAYED:0,STALE:0,UNKNOWN:0}; A.forEach(a=>c[a.st]++); return c; };
+
+/* ======================= State ======================= */
+const S = {concept:"1", pal:"A", view:"desktop", screen:"dashboard", animal:"COW-001", sat:false, herd:"all", q:""};
+const SCREENS = [["dashboard","Dashboard","◧"],["map","Live map","⌖"],["animals","Animals","☰"],["alerts","Alerts","!"],["profile","Animal profile","◉"]];
+
+/* ======================= Shared building blocks ======================= */
+const logo = (c="currentColor",size=26) => `<span class="logo"><svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-6 0-10.5 4.6-10.5 10.4C5.5 20 16 30 16 30s10.5-10 10.5-17.6C26.5 6.6 22 2 16 2z" fill="${c}"/><path d="M10 13.5l3-4 3 3 3-3 3 4" stroke="var(--bg)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="17" r="2.4" fill="var(--bg)"/></svg>MTR</span>`;
+const chip = st => `<span class="chip s-${st}" title="${stateDesc[st]}">${st}</span>`;
+const batt = b => b==null ? `<span class="muted">n/a</span>` : `<span class="bar"><i style="width:${b}%;background:${b<20?'var(--error)':b<40?'var(--warning)':'var(--success)'}"></i></span> ${b}%`;
+const val = (v,u="") => v==null ? `<span class="muted" title="Not supplied by device">n/a</span>` : `${v}${u}`;
+const initials = a => a.name.slice(0,2).toUpperCase();
+const nav = s => `data-go="${s}"`;
+const unacked = () => ALERTS.filter(a=>!a.ack).length;
+
+function mapSVG({h="100%", trail=null, focus=null, fences=true, mini=false}={}){
+  const sat = S.sat;
+  const bg = sat ? "#5d6b45" : "#E7ECDD";
+  const field = sat ? "#6f7d50" : "#DCE5CC";
+  const field2 = sat ? "#7b7449" : "#EEE8D2";
+  const water = sat ? "#3f5f66" : "#B9D3DC";
+  const road = sat ? "#c9b98f" : "#FFFFFF";
+  const label = sat ? "#f3f0e4" : "#6b7065";
+  let list = A.filter(a=>a.x!=null && (S.herd==="all"||a.herd==+S.herd));
+  const clustered = mini ? list.filter(a=>a.herd===2) : [];
+  if(mini) list = list.filter(a=>a.herd!==2);
+  // simple clustering: River Camp far group collapses when mini
+  let markers = list.map(a=>{
+    const r = mini?7:9, sel = a.id===S.animal;
+    const col = `var(--${a.st.toLowerCase()})`;
+    return `<g class="marker" data-animal="${a.id}" tabindex="0"><title>${a.id} · ${a.name} · ${a.st}</title>
+      ${a.st==="LIVE"?`<circle cx="${a.x}" cy="${a.y}" r="${r+7}" fill="${col}" opacity=".18"/>`:""}
+      <circle class="dot" cx="${a.x}" cy="${a.y}" r="${r}" fill="${a.st==="DELAYED"?"#fff":col}" stroke="${col}" stroke-width="${a.st==="DELAYED"?3:2}" ${a.st==="STALE"?'stroke-dasharray="3 2" fill-opacity=".55"':''}/>
+      ${sel&&!mini?`<circle cx="${a.x}" cy="${a.y}" r="${r+5}" fill="none" stroke="var(--text)" stroke-width="2"/>`:""}
+      ${!mini?`<text x="${a.x+13}" y="${a.y+4}" font-size="12" font-weight="600" fill="${sat?'#fff':'#2b2b2b'}" paint-order="stroke" stroke="${sat?'#00000066':'#ffffffcc'}" stroke-width="3">${a.name}</text>`:""}
+    </g>`;}).join("");
+  if(clustered.length){ const cx=clustered.reduce((t,a)=>t+a.x,0)/clustered.length, cy=clustered.reduce((t,a)=>t+a.y,0)/clustered.length;
+    markers += `<g><title>Cluster: ${clustered.length} animals (zoom in to expand)</title><circle cx="${cx}" cy="${cy}" r="22" fill="var(--primary)" opacity=".2"/><circle cx="${cx}" cy="${cy}" r="15" fill="var(--primary)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--on-primary)">${clustered.length}</text></g>`; }
+  const tr = trail && TRAIL[trail] ? `<polyline points="${TRAIL[trail].map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>${TRAIL[trail].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--accent)"/>`).join("")}` : "";
+  const vb = focus ? `${focus.x-220} ${focus.y-140} 440 280` : "0 0 1000 640";
+  return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" style="height:${h}" role="img" aria-label="Farm map (illustrative)">
+    <rect x="-500" y="-500" width="2000" height="1640" fill="${bg}"/>
+    <path d="M0 470 C160 430 260 520 420 500 S700 600 1000 560 L1000 640 L0 640Z" fill="${field2}"/>
+    <path d="M60 60 L480 40 L520 360 L120 400Z" fill="${field}"/>
+    <path d="M600 330 L940 300 L980 620 L560 600Z" fill="${field}"/>
+    <path d="M-20 580 C120 520 220 560 330 470 S520 380 600 420 S820 380 1020 250" fill="none" stroke="${water}" stroke-width="16" stroke-linecap="round"/>
+    <path d="M500 -10 L530 300 L560 650" fill="none" stroke="${road}" stroke-width="7"/>
+    <path d="M-10 420 L1010 380" fill="none" stroke="${road}" stroke-width="4" opacity=".8"/>
+    <text x="78" y="88" font-size="13" fill="${label}" font-weight="600">North Paddock</text>
+    <text x="620" y="356" font-size="13" fill="${label}" font-weight="600">River Camp</text>
+    <text x="545" y="96" font-size="13" fill="${label}" font-weight="600">Weaner Kraal</text>
+    <text x="760" y="235" font-size="11" fill="${label}" transform="rotate(-24 760 235)">Notwane river (illustrative)</text>
+    ${fences?`
+    <path d="M70 70 L480 50 L515 355 L130 392Z" fill="var(--primary)" fill-opacity=".07" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <path d="M610 340 L930 312 L965 610 L572 592Z" fill="var(--secondary)" fill-opacity=".07" stroke="var(--secondary)" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <circle cx="575" cy="150" r="70" fill="var(--accent)" fill-opacity=".07" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="8 5"/>`:""}
+    ${tr}${markers}
+  </svg>`;
+}
+function mapBox({h="100%", trail=null, focus=null, ctl=true, mini=false}={}){
+  return `<div class="map" style="height:${h}">${mapSVG({trail,focus,mini})}
+    ${ctl?`<div class="mapctl"><button data-act="sat">${S.sat?"Street":"Satellite"}</button><button title="Geofence tool (concept)">⬡ Fence</button></div>`:""}
+    <div class="legend"><span><i style="background:var(--live)"></i>Live</span><span><i style="background:#fff;border:2px solid var(--delayed)"></i>Delayed</span><span><i style="background:var(--stale);opacity:.6"></i>Stale</span>${mini?"":`<span class="muted">Unknown: ${counts().UNKNOWN}</span>`}</div>
+    <div class="provider">Illustrative map · provider TBD (Phase 4)</div></div>`;
+}
+function kpiData(){ const c=counts(); return [
+  ["Registered livestock",A.length,""],["Online devices",c.LIVE+c.DELAYED,""],["Offline devices",c.STALE,"var(--error)"],
+  ["Recent GPS (≤15 min)",c.LIVE,"var(--success)"],["Stale or delayed",c.STALE+c.DELAYED,"var(--warning)"],["Active alerts",unacked(),"var(--error)"],
+  ["Low battery (<20%)",A.filter(a=>a.bat!=null&&a.bat<20).length,"var(--warning)"]];}
+function alertList(limit, compact=false, list=ALERTS){
+  return list.slice(0,limit||99).map(al=>{ const a=byId(al.a); const c= al.sev==="high"?"var(--error)":al.sev==="medium"?"var(--warning)":"var(--text-2)";
+   return `<div class="alert-item ${al.ack?'acked':''}">
+     <div class="alert-ico" style="background:color-mix(in srgb,${c} 14%,transparent);color:${c}">${al.ico}</div>
+     <div style="flex:1;min-width:0">
+       <div class="row between wrap"><strong style="font-size:14px">${al.type}</strong><span class="sev sev-${al.sev}">${al.sev}</span></div>
+       <div style="font-size:13px;margin:3px 0"><a href="#" data-animal="${a.id}" style="color:var(--primary);font-weight:600">${a.id} · ${a.name}</a> <span class="muted">· ${HERDS[a.herd]}</span></div>
+       ${compact?"":`<div class="muted" style="font-size:13px">${al.d}</div><div class="muted" style="font-size:12px;margin-top:4px">⌖ ${al.loc}</div>`}
+       <div class="row between" style="margin-top:6px"><span class="muted" style="font-size:12px">${al.t}</span>
+       ${al.ack?`<span class="muted" style="font-size:12px">✓ Acknowledged</span>`:`<button class="btn sm ghost" data-ack="${al.id}">Acknowledge</button>`}</div>
+     </div></div>`;}).join("");
+}
+function animalsTable(){
+  const rows = A.filter(a=>(S.herd==="all"||a.herd==+S.herd) && (a.id+a.name).toLowerCase().includes(S.q.toLowerCase()));
+  return `<div class="table-d" style="overflow:auto"><table><thead><tr><th>Animal ID</th><th>Name</th><th class="hide-m">Species / breed</th><th>Herd</th><th>Device</th><th>Status</th><th>Battery</th><th>Last GPS</th></tr></thead><tbody>
+   ${rows.map(a=>`<tr class="click" data-animal="${a.id}"><td><strong>${a.id}</strong></td><td>${a.name}</td><td class="hide-m">${a.sp} · ${a.breed}</td><td>${HERDS[a.herd]}</td><td>${a.dev==="—"?'<span class="muted">Unassigned</span>':a.dev}</td><td>${chip(a.st)}</td><td>${batt(a.bat)}</td><td>${a.gps}</td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="cards-m">${rows.map(a=>`<div class="animal-card" data-animal="${a.id}"><div class="avatar" style="background:${herdColor(a.herd)}">${initials(a)}</div>
+    <div style="flex:1;min-width:0"><div class="row between"><strong>${a.name}</strong>${chip(a.st)}</div><div class="muted" style="font-size:12px">${a.id} · ${HERDS[a.herd]} · ${a.gps}</div><div style="font-size:12px;margin-top:4px">${batt(a.bat)}</div></div></div>`).join("")}</div>`;
+}
+function animalToolbar(){
+  return `<div class="row between wrap" style="margin-bottom:14px;gap:10px">
+    <div class="row wrap"><label class="field" style="flex-direction:row;align-items:center;gap:6px"><input placeholder="Search ID or name" value="${S.q}" data-q style="width:180px"></label>
+    <select class="field" data-herd style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"><option value="all">All herds</option>${HERDS.map((h,i)=>`<option value="${i}" ${S.herd==i?"selected":""}>${h}</option>`).join("")}</select></div>
+    <div class="row wrap"><button class="btn ghost sm">Import CSV</button><button class="btn ghost sm">Export CSV</button><button class="btn sm">+ Register animal</button></div></div>`;
+}
+function profileBody(){
+  const a = byId(S.animal), al = ALERTS.filter(x=>x.a===a.id);
+  return `<div class="row wrap" style="gap:14px;margin-bottom:16px">
+      <div class="avatar" style="width:64px;height:64px;font-size:20px;background:${herdColor(a.herd)}">${initials(a)}</div>
+      <div style="flex:1;min-width:180px"><h2 style="font-size:22px">${a.name} <span class="muted" style="font-size:15px;font-weight:500">${a.id}</span></h2>
+      <div class="row wrap" style="margin-top:6px">${chip(a.st)}<span class="muted" style="font-size:13px">${stateDesc[a.st]}</span></div></div>
+      <div class="row"><button class="btn ghost sm">Edit</button><button class="btn ghost sm">Transfer herd</button><button class="btn sm">Replace device</button></div></div>
+    ${a.st==="DELAYED"?`<div class="card" style="border-color:var(--warning);background:color-mix(in srgb,var(--warning) 8%,var(--surface));margin-bottom:14px;font-size:14px"><strong>Delayed position.</strong> GPS fix recorded ${a.gps}; received by server ${a.comm} after a GSM coverage gap. This is not the animal's live location.</div>`:""}
+    ${a.st==="STALE"?`<div class="card" style="border-color:var(--error);background:color-mix(in srgb,var(--error) 7%,var(--surface));margin-bottom:14px;font-size:14px"><strong>Stale.</strong> No communication for ${a.comm.replace(" ago","")}. Last known position shown.</div>`:""}
+    <div class="profile-grid">
+      <div class="grid" style="align-content:start">
+        <div class="card"><h3 style="font-size:15px;margin-bottom:10px">General</h3><dl class="dl">
+          <dt>Species</dt><dd>${a.sp}</dd><dt>Breed</dt><dd>${a.breed}</dd><dt>Sex</dt><dd>${a.sex==="F"?"Female":"Male"}</dd><dt>Date of birth</dt><dd>${a.dob}</dd><dt>Colour</dt><dd>${a.col}</dd><dt>Herd</dt><dd>${HERDS[a.herd]}</dd><dt>Farm</dt><dd>Sample Farm · Kweneng</dd></dl></div>
+        <div class="card"><h3 style="font-size:15px;margin-bottom:10px">Device</h3><dl class="dl">
+          <dt>Device ID</dt><dd>${a.dev}</dd><dt>Model</dt><dd class="muted">Pending hardware selection (Phase 2)</dd><dt>Battery</dt><dd>${batt(a.bat)}</dd><dt>GSM signal</dt><dd>${val(a.gsm,"%")}</dd><dt>Last GPS fix</dt><dd>${a.gps}</dd><dt>Last server contact</dt><dd>${a.comm}</dd></dl></div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card" style="padding:0;overflow:hidden">${a.x!=null?mapBox({h:"260px",trail:a.id,focus:a,ctl:false}):`<div style="height:200px;display:grid;place-items:center" class="muted">No valid location available</div>`}
+          <div style="padding:12px 16px"><dl class="dl"><dt>Coordinates</dt><dd>${a.x!=null?`-24.${6400+a.y}, 25.${8900+a.x}`:"—"}</dd><dt>GPS accuracy</dt><dd>${val(a.acc," m")}</dd><dt>Speed</dt><dd>${val(a.spd," km/h")}</dd></dl></div></div>
+        <div class="card"><h3 style="font-size:15px;margin-bottom:4px">Alerts &amp; geofence events</h3>${al.length?alertList(99,true,al):'<p class="muted" style="font-size:14px">No alerts for this animal.</p>'}</div>
+      </div></div>`;
+}
+
+/* ======================= Concept 1: Field Console ======================= */
+function c1(){
+  const title = SCREENS.find(s=>s[0]===S.screen)[1];
+  let body="";
+  if(S.screen==="dashboard"){
+    const k=kpiData();
+    body = `<div class="grid kpis">${k.slice(0,4).map(([l,v,c])=>`<div class="card kpi"><span class="l">${l}</span><span class="v" style="color:${c||'inherit'}">${v}</span></div>`).join("")}</div>
+     <div class="grid dash" style="margin-top:14px">
+       <div class="card" style="padding:0;overflow:hidden"><div class="row between" style="padding:14px 16px"><h3 style="font-size:15px">Farm overview</h3><button class="btn ghost sm" ${nav("map")}>Open map</button></div>${mapBox({h:"300px",ctl:false,mini:true})}</div>
+       <div class="card"><div class="row between"><h3 style="font-size:15px">Active alerts</h3><a href="#" ${nav("alerts")} style="font-size:13px;color:var(--primary)">View all</a></div>${alertList(3,true)}</div>
+     </div>
+     <div class="grid dash" style="margin-top:14px">
+       <div class="card"><h3 style="font-size:15px;margin-bottom:12px">Location status</h3>${statusBars()}</div>
+       <div class="card"><h3 style="font-size:15px;margin-bottom:12px">Device health</h3>${k.slice(4).map(([l,v,c])=>`<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border);font-size:14px"><span>${l}</span><strong style="color:${c}">${v}</strong></div>`).join("")}</div>
+     </div>`;
+  } else if(S.screen==="map"){
+    const a=byId(S.animal);
+    body = `<div class="grid dash mapdash">${mapBox({h:"100%",trail:S.animal})}
+      <div class="card" style="overflow:auto">${animalToolbarCompact()}<div style="margin-top:12px">${miniInfo(a)}</div></div></div>`;
+  } else if(S.screen==="animals"){ body = `<div class="card">${animalToolbar()}${animalsTable()}</div>`; }
+  else if(S.screen==="alerts"){ body = `<div class="card">${alertFilters()}${alertList()}</div>`; }
+  else body = profileBody();
+  return `<div class="app c1"><div class="shell">
+    <nav class="side">${logo("var(--on-primary)")}${SCREENS.map(([s,l,i])=>`<button class="${S.screen===s?'on':''}" ${nav(s)}><span>${i}</span>${l}${s==="alerts"?` <span class="chip" style="margin-left:auto;background:var(--accent);color:#fff;padding:1px 7px">${unacked()}</span>`:""}</button>`).join("")}
+      <div class="foot">Sample Farm · Kweneng<br>3 herds · 12 animals</div></nav>
+    <main><header class="top"><div><h1 style="font-size:20px">${title}</h1><div class="muted" style="font-size:13px">Sample Farm · Kweneng</div></div><div class="row"><span class="sim">Simulated data</span><span class="avatar" style="width:34px;height:34px;background:var(--secondary);font-size:12px">RK</span></div></header>
+    <div class="content">${body}</div>
+    <nav class="tabs">${SCREENS.map(([s,l,i])=>`<button class="${S.screen===s?'on':''}" ${nav(s)}><span style="font-size:18px">${i}</span>${l.split(" ")[0]}</button>`).join("")}</nav></main></div></div>`;
+}
+function statusBars(){ const c=counts(), t=A.length;
+  return Object.entries(c).map(([k,v])=>`<div style="margin-bottom:10px"><div class="row between" style="font-size:13px"><span>${chip(k)}</span><strong>${v}</strong></div><div style="height:8px;background:color-mix(in srgb,var(--text-2) 14%,transparent);border-radius:4px;margin-top:5px"><div style="height:100%;width:${v/t*100}%;background:var(--${k.toLowerCase()});border-radius:4px"></div></div></div>`).join("");}
+function animalToolbarCompact(){ return `<div class="row wrap" style="gap:6px"><input data-q placeholder="Search animal" value="${S.q}" style="flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"><select data-herd style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)"><option value="all">All herds</option>${HERDS.map((h,i)=>`<option value="${i}" ${S.herd==i?"selected":""}>${h}</option>`).join("")}</select></div>`;}
+function miniInfo(a){ return `<div class="row between"><div><strong style="font-size:17px">${a.name}</strong> <span class="muted">${a.id}</span></div>${chip(a.st)}</div>
+   <dl class="dl" style="margin-top:12px;font-size:13px"><dt>Device</dt><dd>${a.dev}</dd><dt>Coordinates</dt><dd>${a.x!=null?`-24.${6400+a.y}, 25.${8900+a.x}`:"—"}</dd><dt>Last GPS</dt><dd>${a.gps}</dd><dt>Last server contact</dt><dd>${a.comm}</dd><dt>Accuracy</dt><dd>${val(a.acc," m")}</dd><dt>Speed</dt><dd>${val(a.spd," km/h")}</dd><dt>Battery</dt><dd>${batt(a.bat)}</dd><dt>GSM</dt><dd>${val(a.gsm,"%")}</dd></dl>
+   <button class="btn sm" style="margin-top:12px;width:100%" data-animal="${a.id}" data-open="1">Open profile</button>`;}
+function alertFilters(){ return `<div class="row wrap between" style="margin-bottom:6px;gap:8px"><div class="row wrap" style="gap:6px">${["All","Unacknowledged","Geofence","Device","Battery"].map((f,i)=>`<button class="btn sm ${i?'ghost':''}">${f}</button>`).join("")}</div><button class="btn ghost sm">Notification settings</button></div>`;}
+
+/* ======================= Concept 2: Map First ======================= */
+function c2(){
+  const navp = `<div class="navpills">${SCREENS.map(([s,l])=>`<button class="${S.screen===s?'on':''}" ${nav(s)}>${l.replace("Animal profile","Profile")}</button>`).join("")}</div>`;
+  const top = `<div class="topbar"><div class="pill" style="font-weight:800;color:var(--primary)">${logo("var(--primary)",22)}</div><div class="pill search">⌕ <input data-q placeholder="Search animals, herds, devices" value="${S.q}" style="border:0;outline:0;flex:1;background:transparent;font:inherit;color:var(--text)"></div>${navp}</div>`;
+  let panel="", full="";
+  const a = byId(S.animal);
+  if(S.screen==="dashboard"){
+    const k=kpiData();
+    panel = `<div class="ph"><div class="row between"><h2 style="font-size:20px">Good morning</h2><span class="sim">Simulated</span></div><div class="muted" style="font-size:13px">Sample Farm · 3 herds</div></div>
+      <div class="pb"><div class="grid kpis">${k.map(([l,v,c])=>`<div class="card kpi"><span class="v" style="font-size:24px;color:${c||'inherit'}">${v}</span><span class="l">${l}</span></div>`).join("")}</div>
+      <h3 style="font-size:14px;margin:16px 0 4px">Needs attention</h3>${alertList(3,true)}</div>`;
+  } else if(S.screen==="map"){
+    panel = `<div class="ph"><div class="row wrap" style="gap:6px">${["all",0,1,2].map(h=>`<button class="btn sm ${S.herd==h?'':'ghost'}" data-herdbtn="${h}">${h==="all"?"All":HERDS[h]}</button>`).join("")}</div></div><div class="pb">${miniInfo(a)}</div>`;
+  } else if(S.screen==="profile"){ full = profileBody(); }
+  else if(S.screen==="animals"){ full = `<div class="card">${animalToolbar()}${animalsTable()}</div>`; }
+  else if(S.screen==="alerts"){ full = `<div class="card">${alertFilters()}${alertList()}</div>`; }
+  return `<div class="app c2"><div class="stagefull">${mapBox({h:"100%",trail:S.screen==="map"?S.animal:null})}${top}
+    ${panel?`<div class="panel"><div class="handle"></div>${panel}</div>`:""}
+    ${full?`<div class="fullpage">${full}</div>`:""}</div></div>`;
+}
+
+/* ======================= Concept 3: Herd Ledger ======================= */
+function c3(){
+  let body="";
+  if(S.screen==="dashboard"){
+    const k=kpiData().slice(0,6), c=counts();
+    body = `<div class="row between wrap" style="margin-bottom:14px"><div><h1 style="font-size:26px">Herd ledger</h1><div class="muted" style="font-size:13px">Wednesday 2 December · <span class="sim">Simulated data</span></div></div><button class="btn">+ Register animal</button></div>
+     <div class="strip">${k.map(([l,v,c])=>`<div class="kpi"><span class="l">${l}</span><span class="v" style="color:${c||'inherit'}">${v}</span></div>`).join("")}</div>
+     <div class="grid cols" style="margin-top:16px">
+       <div class="card"><h2 style="font-size:18px;margin-bottom:10px">Herds</h2>
+         ${HERDS.map((h,i)=>{const m=A.filter(a=>a.herd===i);const cc={LIVE:0,DELAYED:0,STALE:0,UNKNOWN:0};m.forEach(a=>cc[a.st]++);
+           return `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${h}</strong><span class="muted" style="font-size:13px">${m.length} animals</span></div>
+           <div class="herdbar">${Object.entries(cc).map(([k2,v])=>v?`<div style="flex:${v};background:var(--${k2.toLowerCase()})" title="${k2}: ${v}"></div>`:"").join("")}</div>
+           <div class="row wrap" style="gap:12px;font-size:12px" >${Object.entries(cc).filter(e=>e[1]).map(([k2,v])=>`<span class="muted">${k2.toLowerCase()} ${v}</span>`).join("")}</div></div>`;}).join("")}
+         <h2 style="font-size:18px;margin:18px 0 6px">Recent activity</h2>
+         <table><tbody>${ALERTS.slice(0,4).map(al=>`<tr class="click" data-animal="${al.a}"><td class="muted" style="white-space:nowrap">${al.t.replace("Today ","")}</td><td><strong>${al.a}</strong></td><td>${al.type}</td><td class="hide-m"><span class="sev sev-${al.sev}">${al.sev}</span></td></tr>`).join("")}</tbody></table>
+       </div>
+       <div class="grid" style="align-content:start"><div class="card" style="padding:0;overflow:hidden">${mapBox({h:"280px",ctl:false,mini:true})}</div>
+       <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Device health</h2>${statusBars()}</div></div>
+     </div>`;
+  } else if(S.screen==="map"){
+    const a=byId(S.animal);
+    body = `<div class="grid mapcols">${mapBox({h:"100%",trail:S.animal})}<div class="card">${animalToolbarCompact()}<div style="margin-top:12px">${miniInfo(a)}</div></div></div>`;
+  } else if(S.screen==="animals"){ body = `<h1 style="font-size:26px;margin-bottom:14px">Livestock register</h1><div class="card">${animalToolbar()}${animalsTable()}</div>`; }
+  else if(S.screen==="alerts"){ body = `<h1 style="font-size:26px;margin-bottom:14px">Alerts</h1><div class="card">${alertFilters()}${alertList()}</div>`; }
+  else body = profileBody();
+  const tabs = SCREENS.map(([s,l])=>`<button class="${S.screen===s?'on':''}" ${nav(s)}>${l}${s==="alerts"?` (${unacked()})`:""}</button>`).join("");
+  return `<div class="app c3"><header class="top">${logo("var(--primary)")}<nav>${tabs}</nav><div class="farmsel muted">Sample Farm · Kweneng ▾</div></header><div class="mobnav">${tabs}</div><div class="content">${body}</div></div>`;
+}
+
+/* ======================= Render + events ======================= */
+function render(){
+  document.documentElement.dataset.palette = S.pal;
+  document.querySelectorAll("[data-concept]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.concept===S.concept));
+  document.querySelectorAll("[data-pal]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pal===S.pal));
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===S.view));
+  document.getElementById("frame").className = "frame "+S.view;
+  const p = PALETTES[S.pal];
+  document.getElementById("palcard").innerHTML = `<b>Palette ${S.pal} · ${p.name}</b>`+Object.entries(p).filter(e=>e[0]!=="name").map(([k,v])=>`<span class="sw"><i style="background:${v}"></i>${k} <code>${v}</code></span>`).join("");
+  const html = {1:c1,2:c2,3:c3}[S.concept]();
+  const focusQ = document.activeElement && document.activeElement.hasAttribute("data-q");
+  const tmp = document.createElement("div"); tmp.innerHTML = html;
+  document.querySelector(".frame > .app").replaceWith(tmp.firstElementChild);
+  const app = document.querySelector(".frame > .app"); app.id="app";
+  if(focusQ){ const q=app.querySelector("[data-q]"); if(q){q.focus(); q.setSelectionRange(q.value.length,q.value.length);} }
+}
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-concept],[data-pal],[data-view],[data-go],[data-animal],[data-ack],[data-act],[data-herdbtn]");
+  if(!t) return;
+  e.preventDefault();
+  if(t.dataset.concept) S.concept=t.dataset.concept;
+  else if(t.dataset.pal) S.pal=t.dataset.pal;
+  else if(t.dataset.view) S.view=t.dataset.view;
+  else if(t.dataset.go) S.screen=t.dataset.go;
+  else if(t.dataset.ack){ ALERTS.find(a=>a.id==t.dataset.ack).ack=true; }
+  else if(t.dataset.act==="sat") S.sat=!S.sat;
+  else if(t.dataset.herdbtn!=null) S.herd=t.dataset.herdbtn;
+  else if(t.dataset.animal){ S.animal=t.dataset.animal; const onMap = t.closest(".marker") && S.screen==="map"; S.screen = onMap && !t.dataset.open ? "map" : "profile"; }
+  render();
+});
+document.addEventListener("input", e=>{ if(e.target.hasAttribute("data-q")){ S.q=e.target.value; render(); } });
+document.addEventListener("change", e=>{ if(e.target.hasAttribute("data-herd")){ S.herd=e.target.value; render(); } });
+// deep-link: #c=2&p=B&v=mobile&s=map
+(function(){ const h=new URLSearchParams(location.hash.slice(1)); if(h.get("c"))S.concept=h.get("c"); if(h.get("p"))S.pal=h.get("p"); if(h.get("v"))S.view=h.get("v"); if(h.get("s"))S.screen=h.get("s"); })();
+render();
+</script>
+</body>
+</html>
