@@ -1,0 +1,572 @@
+{
+  "connectivity": {
+    "criteria": [
+      [
+        "Coverage in Botswana today",
+        25
+      ],
+      [
+        "Infrastructure MTR must build",
+        15
+      ],
+      [
+        "Off-the-shelf devices",
+        15
+      ],
+      [
+        "Battery life",
+        15
+      ],
+      [
+        "Data capacity & store-and-forward",
+        10
+      ],
+      [
+        "Running cost per device",
+        10
+      ],
+      [
+        "Time to pilot",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "4G Cat 1 / Cat 1bis + 2G fallback",
+        "scores": [
+          4,
+          5,
+          5,
+          3,
+          5,
+          3,
+          5
+        ],
+        "total": 85.0
+      },
+      {
+        "name": "LTE-M / NB-IoT",
+        "scores": [
+          1,
+          5,
+          4,
+          5,
+          4,
+          4,
+          1
+        ],
+        "total": 65.0
+      },
+      {
+        "name": "Sigfox (0G)",
+        "scores": [
+          2,
+          4,
+          3,
+          5,
+          1,
+          5,
+          2
+        ],
+        "total": 62.0
+      },
+      {
+        "name": "Private LoRaWAN gateways",
+        "scores": [
+          3,
+          1,
+          3,
+          5,
+          3,
+          4,
+          3
+        ],
+        "total": 62.0
+      },
+      {
+        "name": "Satellite IoT (NB-NTN, Myriota, Astrocast)",
+        "scores": [
+          5,
+          5,
+          2,
+          3,
+          2,
+          1,
+          2
+        ],
+        "total": 65.0
+      },
+      {
+        "name": "BLE ear tags + collar hub (Veld-1)",
+        "scores": [
+          2,
+          3,
+          2,
+          4,
+          2,
+          4,
+          1
+        ],
+        "total": 51.0
+      }
+    ]
+  },
+  "hardware": {
+    "criteria": [
+      [
+        "Time to pilot",
+        25
+      ],
+      [
+        "Upfront cost (design, tooling)",
+        20
+      ],
+      [
+        "Technical risk",
+        20
+      ],
+      [
+        "Unit cost at scale",
+        15
+      ],
+      [
+        "Differentiation & control",
+        10
+      ],
+      [
+        "Certification burden",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "Buy proven GPS/GSM trackers + MTR collar housing",
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          2,
+          5
+        ],
+        "total": 88.0
+      },
+      {
+        "name": "White-label livestock collar from an OEM",
+        "scores": [
+          3,
+          3,
+          4,
+          4,
+          3,
+          4
+        ],
+        "total": 69.0
+      },
+      {
+        "name": "Custom design (Veld-1 BLE tags + Sigfox hub)",
+        "scores": [
+          1,
+          2,
+          1,
+          5,
+          5,
+          1
+        ],
+        "total": 44.0
+      }
+    ]
+  },
+  "integration": {
+    "criteria": [
+      [
+        "Data ownership",
+        25
+      ],
+      [
+        "Control of acknowledgements (store-and-forward)",
+        20
+      ],
+      [
+        "Multi-brand flexibility",
+        20
+      ],
+      [
+        "Build effort",
+        20
+      ],
+      [
+        "Recurring cost",
+        15
+      ]
+    ],
+    "options": [
+      {
+        "name": "Direct protocol adapters (e.g. Teltonika Codec 8 over TCP)",
+        "scores": [
+          5,
+          5,
+          3,
+          3,
+          5
+        ],
+        "total": 84.0
+      },
+      {
+        "name": "Self-hosted multi-protocol gateway (e.g. open-source Traccar)",
+        "scores": [
+          5,
+          3,
+          5,
+          4,
+          4
+        ],
+        "total": 85.0
+      },
+      {
+        "name": "Vendor cloud (e.g. Digital Matter Device Manager \u2192 webhook)",
+        "scores": [
+          2,
+          2,
+          2,
+          5,
+          2
+        ],
+        "total": 52.0
+      }
+    ]
+  },
+  "database": {
+    "criteria": [
+      [
+        "Geospatial queries (geofences, distance)",
+        25
+      ],
+      [
+        "Time-series volume",
+        20
+      ],
+      [
+        "Tenant isolation & relational integrity",
+        20
+      ],
+      [
+        "Managed service in South African regions",
+        15
+      ],
+      [
+        "Cost & lock-in",
+        10
+      ],
+      [
+        "Ecosystem & skills",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "PostgreSQL + PostGIS (TimescaleDB when volume grows)",
+        "scores": [
+          5,
+          4,
+          5,
+          5,
+          5,
+          5
+        ],
+        "total": 96.0
+      },
+      {
+        "name": "MongoDB (geo indexes)",
+        "scores": [
+          3,
+          3,
+          3,
+          4,
+          3,
+          4
+        ],
+        "total": 65.0
+      },
+      {
+        "name": "Firebase / Firestore",
+        "scores": [
+          2,
+          2,
+          3,
+          3,
+          2,
+          4
+        ],
+        "total": 51.0
+      },
+      {
+        "name": "InfluxDB + separate SQL database",
+        "scores": [
+          1,
+          5,
+          3,
+          3,
+          3,
+          3
+        ],
+        "total": 58.0
+      }
+    ]
+  },
+  "maps": {
+    "criteria": [
+      [
+        "Cost at scale",
+        25
+      ],
+      [
+        "Satellite imagery of rural Botswana",
+        20
+      ],
+      [
+        "Licensing & lock-in",
+        15
+      ],
+      [
+        "Offline / caching",
+        15
+      ],
+      [
+        "Developer features",
+        15
+      ],
+      [
+        "Privacy (no user tracking)",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "MapLibre GL + OSM tiles (MapTiler / Stadia)",
+        "scores": [
+          5,
+          3,
+          5,
+          4,
+          4,
+          5
+        ],
+        "total": 86.0
+      },
+      {
+        "name": "Mapbox",
+        "scores": [
+          3,
+          4,
+          3,
+          5,
+          5,
+          3
+        ],
+        "total": 76.0
+      },
+      {
+        "name": "Google Maps",
+        "scores": [
+          2,
+          5,
+          2,
+          2,
+          4,
+          3
+        ],
+        "total": 60.0
+      }
+    ]
+  },
+  "hosting": {
+    "criteria": [
+      [
+        "Compliance with Botswana Data Protection Act 2024",
+        25
+      ],
+      [
+        "Managed services (database, scaling)",
+        20
+      ],
+      [
+        "Reliability",
+        15
+      ],
+      [
+        "Operations effort",
+        15
+      ],
+      [
+        "Cost",
+        15
+      ],
+      [
+        "Latency to Botswana",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "Hybrid: South African cloud region + backup copy in a Botswana data centre",
+        "scores": [
+          5,
+          5,
+          5,
+          4,
+          3,
+          4
+        ],
+        "total": 89.0
+      },
+      {
+        "name": "South African public cloud only (GCP, Azure, AWS)",
+        "scores": [
+          2,
+          5,
+          5,
+          5,
+          4,
+          4
+        ],
+        "total": 80.0
+      },
+      {
+        "name": "Botswana data centre only",
+        "scores": [
+          5,
+          2,
+          3,
+          2,
+          3,
+          5
+        ],
+        "total": 67.0
+      }
+    ]
+  },
+  "app": {
+    "criteria": [
+      [
+        "Time to market",
+        25
+      ],
+      [
+        "Reach (any phone or computer)",
+        20
+      ],
+      [
+        "Build and maintenance cost",
+        20
+      ],
+      [
+        "Offline & background capability",
+        15
+      ],
+      [
+        "Push alerts",
+        10
+      ],
+      [
+        "Speed of updates",
+        10
+      ]
+    ],
+    "options": [
+      {
+        "name": "Responsive web app / PWA (Next.js)",
+        "scores": [
+          5,
+          5,
+          5,
+          2,
+          3,
+          5
+        ],
+        "total": 87.0
+      },
+      {
+        "name": "Cross-platform native (React Native / Flutter)",
+        "scores": [
+          3,
+          4,
+          3,
+          4,
+          5,
+          3
+        ],
+        "total": 71.0
+      },
+      {
+        "name": "Separate native Android + iOS apps",
+        "scores": [
+          1,
+          4,
+          1,
+          5,
+          5,
+          2
+        ],
+        "total": 54.0
+      }
+    ]
+  },
+  "connectivity_sensitivity": [
+    {
+      "weights": "Base weights",
+      "totals": [
+        85.0,
+        65.0,
+        62.0,
+        62.0,
+        65.0,
+        51.0
+      ]
+    },
+    {
+      "weights": "Coverage first",
+      "totals": [
+        84.0,
+        54.0,
+        56.0,
+        62.0,
+        70.0,
+        48.0
+      ]
+    },
+    {
+      "weights": "Battery & running cost first",
+      "totals": [
+        77.0,
+        72.0,
+        75.0,
+        71.0,
+        55.0,
+        60.0
+      ]
+    },
+    {
+      "weights": "Lowest infrastructure",
+      "totals": [
+        90.0,
+        70.0,
+        62.0,
+        53.0,
+        71.0,
+        50.0
+      ]
+    },
+    {
+      "weights": "Equal weights",
+      "totals": [
+        85.7,
+        68.6,
+        62.9,
+        62.9,
+        57.1,
+        51.4
+      ]
+    }
+  ]
+}
